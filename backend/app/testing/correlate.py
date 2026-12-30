@@ -23,10 +23,17 @@ from sqlalchemy.orm import Session
 from app.models.runtime import RuntimeSpan
 from app.models.testing import TestResult
 
-# OTel trace ids are 32 hex chars. We match them loosely (word boundary)
-# to pick them up from arbitrary traceback / message text, but require
-# the full 32-char length so we don't false-match an SHA1 abbreviation.
-_TRACE_ID_RE = re.compile(r"\b([0-9a-fA-F]{32})\b")
+# OTel trace ids are 32 hex chars. We only match them when a marker is
+# adjacent — otherwise ANY 32-char hex token (MD5, etc.) would trigger
+# a wasted span lookup. Accepted markers (case-insensitive, within 16
+# chars of the id on either side): "trace", "traceparent", "otel".
+_TRACE_ID_RE = re.compile(
+    r"(?i)"
+    r"(?:(?:trace[_\s\-]?id|traceparent|otel[^\n]{0,16}trace|otel)"
+    r"[^\n]{0,16}?([0-9a-fA-F]{32})"
+    r"|"
+    r"([0-9a-fA-F]{32})[^\n]{0,16}?(?:trace[_\s\-]?id|traceparent))"
+)
 
 
 @dataclass(frozen=True)
@@ -40,12 +47,15 @@ class CorrelatedSpan:
 
 
 def extract_trace_ids(text: str) -> list[str]:
-    """Return every 32-hex-char token in `text`, lowercased, deduplicated,
-    preserving first-seen order."""
+    """Return every 32-hex trace_id in `text` that sits next to a
+    `trace`/`traceparent`/`otel` marker. Lowercased, deduped, first-seen
+    order. Bare 32-hex tokens (MD5 etc.) are ignored to avoid wasted
+    span-table lookups."""
     seen: dict[str, None] = {}
     for m in _TRACE_ID_RE.finditer(text or ""):
-        tid = m.group(1).lower()
-        seen.setdefault(tid, None)
+        tid = (m.group(1) or m.group(2) or "").lower()
+        if tid:
+            seen.setdefault(tid, None)
     return list(seen.keys())
 
 

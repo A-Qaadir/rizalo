@@ -92,10 +92,16 @@ def test_extract_trace_ids_ignores_short_hex() -> None:
 
 def test_extract_trace_ids_dedupes_and_lowercases() -> None:
     text = (
-        "ERROR on 0AF7651916CD43DD8448EB211C80319C and again on "
-        "0af7651916cd43dd8448eb211c80319c"
+        "trace_id=0AF7651916CD43DD8448EB211C80319C and again on "
+        "trace_id=0af7651916cd43dd8448eb211c80319c"
     )
     assert extract_trace_ids(text) == ["0af7651916cd43dd8448eb211c80319c"]
+
+
+def test_extract_trace_ids_ignores_bare_md5_without_marker() -> None:
+    # A 32-hex MD5 digest with no trace marker next to it must NOT match
+    # (otherwise every md5-heavy test failure triggers a wasted span lookup).
+    assert extract_trace_ids("md5=d41d8cd98f00b204e9800998ecf8427e something") == []
 
 
 # ---- integration: full correlation path ----

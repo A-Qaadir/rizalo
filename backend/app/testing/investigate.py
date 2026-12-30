@@ -253,8 +253,22 @@ class HeuristicRanker:
                     evidence=[test_ref] + ([source_ref] if source_ref else []),
                 )
             )
-        return hypotheses
 
+        # Rank must reflect confidence, not insertion order — otherwise a
+        # 0.8 runtime finding sits below a 0.4 mechanical guess and any
+        # UI sorting by rank shows the weakest hypothesis first.
+        hypotheses.sort(key=lambda h: h.confidence, reverse=True)
+        hypotheses = [
+            RankedHypothesis(
+                rank=i + 1,
+                summary=h.summary,
+                rationale=h.rationale,
+                confidence=h.confidence,
+                evidence=h.evidence,
+            )
+            for i, h in enumerate(hypotheses)
+        ]
+        return hypotheses
 
 # ---- AI backend ----
 

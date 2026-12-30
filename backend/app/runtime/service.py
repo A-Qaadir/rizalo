@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.models.repository import Repository
 from app.models.runtime import RuntimeIngestKey, RuntimeSpan
 from app.runtime.otlp import ParsedSpan
-from app.runtime.redaction import redact_attributes, redact_events
+from app.runtime.redaction import redact_attributes, redact_events, scrub_scalar
 
 logger = structlog.get_logger(__name__)
 
@@ -149,6 +149,4 @@ def _hash(raw: str) -> str:
 def _redact_text(text: str | None) -> str | None:
     if text is None:
         return None
-    # Re-use the attribute scrubber to catch bearer tokens / api keys
-    # that landed in an error message.
-    return next(iter(redact_attributes({"__scalar__": text}).values()))
+    return scrub_scalar(text)

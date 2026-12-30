@@ -85,6 +85,16 @@ def redact_attributes(attrs: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def scrub_scalar(value: Any) -> Any:
+    """Public wrapper over the value scrubber for scalar fields that have
+    no attribute key of their own (e.g. a span's status_message).
+    Equivalent to running the attribute scrubber with no URL-key context:
+    bearer-token / sk-… / ghp_… patterns are redacted, length is capped,
+    but URL userinfo/query scrubbing is NOT applied (no key name to
+    decide on)."""
+    return _scrub_value("", value)
+
+
 def redact_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Walk each event's attributes too; events often carry exception
     details that include stack traces or user input."""
