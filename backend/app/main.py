@@ -11,7 +11,8 @@ from app.errors import install_error_handlers
 from app.logging import configure_logging, get_logger
 from app.middleware import CorrelationIdMiddleware
 from app.redis_client import redis
-from app.routers import auth, health, memory, release, repositories, runtime
+from app.observability.middleware import MetricsMiddleware
+from app.routers import auth, health, memory, observability, release, repositories, runtime
 
 logger = get_logger(__name__)
 
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.add_middleware(CorrelationIdMiddleware)
+    app.add_middleware(MetricsMiddleware)
     install_error_handlers(app)
 
     app.include_router(health.router)
@@ -48,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(memory.router)
     app.include_router(release.router)
     app.include_router(auth.router)
+    app.include_router(observability.router)
     return app
 
 
