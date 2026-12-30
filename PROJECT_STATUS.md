@@ -3,9 +3,9 @@
 Living document. Update whenever a task transitions state. Dates are ISO (YYYY-MM-DD).
 
 **Last updated:** 2026-12-30
-**Current phase:** Phase 3 — Design system + frontend foundation
-**Current milestone:** M3.1–M3.5 initial draft shipped; backend wiring awaits Phase 4.
-**Next gate:** Phase 4 (backend foundation) begins next session; Docker Desktop install is the one hard prerequisite.
+**Current phase:** Phase 4 — Backend foundation
+**Current milestone:** API skeleton + /healthz + /readyz verified against real Postgres & Redis; identity baseline migrated. PR #4 open.
+**Next gate:** Phase 5 (first end-to-end vertical slice) once PR #4 lands.
 
 ---
 
