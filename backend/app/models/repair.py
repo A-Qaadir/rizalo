@@ -125,3 +125,26 @@ class ArenaEntry(Base):
     )
 
     arena_run: Mapped[ArenaRun] = relationship(back_populates="entries")
+
+
+class ReleaseDecision(Base):
+    __tablename__ = "release_decisions"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    repository_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("repositories.id"), nullable=False
+    )
+    release_ref: Mapped[str] = mapped_column(String(255), nullable=False)
+    commit_sha: Mapped[str] = mapped_column(String(64), nullable=False)
+    arena_run_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("arena_runs.id"), nullable=True
+    )
+    decision: Mapped[str] = mapped_column(String(16), nullable=False)
+    risk_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    risk_band: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

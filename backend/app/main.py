@@ -11,7 +11,7 @@ from app.errors import install_error_handlers
 from app.logging import configure_logging, get_logger
 from app.middleware import CorrelationIdMiddleware
 from app.redis_client import redis
-from app.routers import health, memory, repositories, runtime
+from app.routers import health, memory, release, repositories, runtime
 
 logger = get_logger(__name__)
 
@@ -46,6 +46,7 @@ def create_app() -> FastAPI:
     app.include_router(repositories.router)
     app.include_router(runtime.router)
     app.include_router(memory.router)
+    app.include_router(release.router)
     return app
 
 
