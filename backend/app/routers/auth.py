@@ -38,6 +38,7 @@ def _to_out(row) -> ApiTokenOut:
         id=row.id,
         name=row.name,
         created_at=row.created_at,
+        expires_at=row.expires_at,
         last_used_at=row.last_used_at,
         revoked_at=row.revoked_at,
     )
@@ -58,7 +59,9 @@ def mint_token(
 
     _require_own_tenant(principal, tenant_id)
     try:
-        minted = TokenService(session).mint(tenant_id=tenant_id, name=payload.name)
+        minted = TokenService(session).mint(
+            tenant_id=tenant_id, name=payload.name, ttl_days=payload.ttl_days,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     row = session.get(ApiToken, minted.id)
@@ -66,6 +69,7 @@ def mint_token(
         id=minted.id,
         name=minted.name,
         created_at=row.created_at,
+        expires_at=minted.expires_at,
         raw_token=minted.raw_token,
     )
 
