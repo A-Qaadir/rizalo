@@ -35,6 +35,7 @@ class VerificationOutcome:
     notes: str
     before_run_id: UUID | None
     after_run_id: UUID | None
+    verification_run_id: UUID | None = None
 
 
 class IndependentVerifier:
@@ -179,6 +180,7 @@ class IndependentVerifier:
         )
         self._session.add(vr)
         self._session.commit()
+        self._session.refresh(vr)
         logger.info(
             "verification_recorded",
             repair_id=str(repair.id),
@@ -191,6 +193,7 @@ class IndependentVerifier:
             notes=notes,
             before_run_id=before,
             after_run_id=after,
+            verification_run_id=vr.id,
         )
 
 

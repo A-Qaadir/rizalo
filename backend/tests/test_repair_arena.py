@@ -63,6 +63,38 @@ def test_extract_changed_files_handles_dev_null_and_b_prefix() -> None:
     assert _extract_changed_files(diff) == ["new.py", "old.py"]
 
 
+def test_arena_refuses_cross_tenant_candidate(tenant_repo_investigation) -> None:
+    """A RepairCandidate from another tenant must raise before any DB
+    writes, not silently land as cross-tenant evidence."""
+    tenant_id, repo_id, rev_id, inv_id = tenant_repo_investigation
+    other_tenant = uuid4()
+    with SessionLocal() as s:
+        s.add(Tenant(id=other_tenant, slug=f"o-{other_tenant.hex[:6]}", display_name="other"))
+        s.commit()
+    try:
+        with SessionLocal() as s:
+            cross = RepairCandidate(
+                tenant_id=other_tenant,
+                investigation_id=inv_id,
+                source="manual",
+                summary="x", rationale="y", diff=_GOOD_DIFF,
+                status="proposed",
+            )
+            s.add(cross); s.commit(); s.refresh(cross)
+            repo = s.get(Repository, repo_id)
+            rev = s.get(RepoRevision, rev_id)
+            with pytest.raises(ValueError, match="tenant"):
+                RepairArena(s, None).run(
+                    repository=repo, revision=rev,
+                    investigation_id=inv_id,
+                    source_workspace=FIXTURE,
+                    candidates=[cross],
+                )
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM tenants WHERE id = :t"), {"t": other_tenant})
+
+
 def test_count_lines_ignores_file_headers() -> None:
     diff = (
         "--- a/x.py\n"
@@ -85,6 +117,7 @@ class _StubOutcome:
         self.notes = notes
         self.before_run_id = None
         self.after_run_id = None
+        self.verification_run_id = None
 
 
 class _StubVerifier:
@@ -97,24 +130,6 @@ class _StubVerifier:
 
     def verify(self, *, repair: RepairCandidate, **_kw):
         return _StubOutcome(self._verdicts[repair.id])
-
-
-class _StubScorer:
-    def __init__(self, scores: dict[UUID, float]) -> None:
-        self._scores = scores
-
-    def score(self, **_kw):
-        # Produce a minimal RiskReport-ish object the arena only reads
-        # .score and .band from.
-        class _R:
-            pass
-        r = _R()
-        # Arena calls _score_candidate -> scorer.score(...). We need to
-        # know which candidate we're scoring. The scorer doesn't know;
-        # return a constant for simplicity (the test provides one score).
-        r.score = next(iter(self._scores.values()))
-        r.band = "moderate"
-        return r
 
 
 @pytest.fixture()
