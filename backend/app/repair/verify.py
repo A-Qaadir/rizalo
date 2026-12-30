@@ -22,6 +22,7 @@ from app.models.repository import RepoRevision, Repository
 from app.models.testing import TestRun
 from app.repair.workspace import PatchError, apply_unified_diff, copy_workspace
 from app.sandbox import DockerSandbox
+from app.testing.impact import build_import_graph, select_tests
 from app.testing.runner import TestRunService
 
 
@@ -116,11 +117,33 @@ class IndependentVerifier:
                     after=None,
                 )
 
+            # Change-impact: run only the tests whose transitive
+            # imports touch a changed file. If the selector hits a
+            # non-python change, a dynamic import, or something it
+            # can't reason about, it returns a fallback reason and we
+            # run the whole suite — safety over speed.
+            selected_paths: str | list[str] = test_path
+            selection_note = "ran full suite (no change-impact selection)"
+            try:
+                graph = build_import_graph(after_ws)
+                selected, fallback = select_tests(graph, list(applied.files_changed))
+                if fallback is None and selected:
+                    selected_paths = selected
+                    selection_note = (
+                        f"change-impact selected {len(selected)} test file(s) "
+                        f"from {len(applied.files_changed)} changed file(s)"
+                    )
+                elif fallback is not None:
+                    selection_note = f"full suite (fallback: {fallback})"
+            except Exception as exc:  # noqa: BLE001 — safety net
+                logger.warning("change_impact_failed", error=str(exc))
+                selection_note = f"full suite (change-impact errored: {exc})"
+
             after_run_id = runner.run_pytest(
                 repository=repository,
                 revision=revision,
                 workspace_path=after_ws,
-                test_path=test_path,
+                test_path=selected_paths,
                 walltime_seconds=walltime_seconds,
             )
         finally:
@@ -129,6 +152,7 @@ class IndependentVerifier:
         assert after_run is not None
 
         verdict, notes = _compare(before_run, after_run)
+        notes = f"{notes}\n{selection_note}"
         return self._record(
             repair,
             verdict=verdict,
