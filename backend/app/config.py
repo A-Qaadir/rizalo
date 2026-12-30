@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # Autonomy ceiling (platform-wide; tenant policy narrows further)
     autonomy_ceiling: Literal["L0", "L1", "L2", "L3", "L4", "L5"] = "L3"
 
+    # On-disk layout for cloned repositories (tenant-scoped underneath).
+    repo_storage_dir: str = "./.rizalo-data/repositories"
+
 
 @lru_cache
 def get_settings() -> Settings:
