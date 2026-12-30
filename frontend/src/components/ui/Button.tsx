@@ -10,28 +10,31 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const base =
-  "inline-flex items-center justify-center font-medium whitespace-nowrap rounded-md " +
-  "transition-colors disabled:opacity-40 disabled:cursor-not-allowed select-none";
+  "inline-flex items-center justify-center gap-2 font-medium whitespace-nowrap " +
+  "rounded-md transition-colors select-none " +
+  "disabled:opacity-40 disabled:cursor-not-allowed";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-[var(--rz-accent)] text-[#06202a] hover:bg-cyan-300 " +
-    "border border-transparent",
+    "bg-[var(--rz-accent)] text-[var(--rz-accent-ink)] " +
+    "hover:brightness-110 active:brightness-95 " +
+    "shadow-[0_0_0_1px_var(--rz-border-accent),0_8px_24px_-12px_var(--rz-accent-glow)]",
   secondary:
     "bg-[var(--rz-surface-2)] text-[var(--rz-fg)] " +
-    "border border-[var(--rz-border)] hover:bg-[var(--rz-surface-3)]",
+    "hover:bg-[var(--rz-surface-3)] rz-hairline",
   ghost:
-    "bg-transparent text-[var(--rz-fg-muted)] hover:text-[var(--rz-fg)] " +
-    "hover:bg-[var(--rz-surface-2)] border border-transparent",
+    "bg-transparent text-[var(--rz-fg-muted)] " +
+    "hover:text-[var(--rz-fg)] hover:bg-[var(--rz-surface-2)]",
   danger:
-    "bg-[var(--rz-bad)] text-[#2a0a0a] hover:brightness-110 " +
-    "border border-transparent",
+    "bg-[rgba(224,123,123,0.12)] text-[var(--rz-bad)] " +
+    "hover:bg-[rgba(224,123,123,0.2)] " +
+    "shadow-[inset_0_0_0_1px_rgba(224,123,123,0.3)]",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
-  lg: "h-12 px-6 text-base",
+  sm: "h-7 px-2.5 text-[12px]",
+  md: "h-9 px-3.5 text-[13px]",
+  lg: "h-11 px-5 text-sm",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

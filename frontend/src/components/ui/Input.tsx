@@ -5,10 +5,11 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   hint?: string;
   error?: string;
+  prefix?: string;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { label, hint, error, className, id, ...rest },
+  { label, hint, error, className, id, prefix, ...rest },
   ref,
 ) {
   const inputId = id ?? rest.name;
@@ -17,31 +18,42 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       {label && (
         <label
           htmlFor={inputId}
-          className="text-sm font-medium text-[var(--rz-fg)]"
+          className="text-[11px] font-medium uppercase tracking-wider text-[var(--rz-fg-muted)]"
         >
           {label}
         </label>
       )}
-      <input
-        id={inputId}
-        ref={ref}
+      <div
         className={cn(
-          "h-10 px-3 rounded-md bg-[var(--rz-surface-2)]",
-          "border border-[var(--rz-border)] text-[var(--rz-fg)]",
-          "placeholder:text-[var(--rz-fg-subtle)]",
-          "focus:border-[var(--rz-accent)]",
-          error && "border-[var(--rz-bad)]",
-          className,
+          "flex items-center h-10 rounded-md bg-[var(--rz-surface-2)]",
+          "rz-hairline focus-within:shadow-[inset_0_0_0_1px_var(--rz-accent),0_0_0_3px_var(--rz-accent-weak)]",
+          error && "shadow-[inset_0_0_0_1px_var(--rz-bad)]",
         )}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={hint || error ? `${inputId}-hint` : undefined}
-        {...rest}
-      />
+      >
+        {prefix && (
+          <span className="pl-3 text-[var(--rz-fg-subtle)] text-sm font-mono">
+            {prefix}
+          </span>
+        )}
+        <input
+          id={inputId}
+          ref={ref}
+          className={cn(
+            "flex-1 h-full px-3 bg-transparent outline-none",
+            "text-[var(--rz-fg)] text-sm",
+            "placeholder:text-[var(--rz-fg-subtle)]",
+            className,
+          )}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={hint || error ? `${inputId}-hint` : undefined}
+          {...rest}
+        />
+      </div>
       {(hint || error) && (
         <p
           id={`${inputId}-hint`}
           className={cn(
-            "text-xs",
+            "text-[11px]",
             error ? "text-[var(--rz-bad)]" : "text-[var(--rz-fg-muted)]",
           )}
         >

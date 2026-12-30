@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "RIZALO — Self-Testing and Self-Healing Software Intelligence",
+  title: "RIZALO — Self-Testing & Self-Healing Software Intelligence",
   description:
-    "Understand repositories, investigate failures, verify AI-generated repairs in isolation.",
+    "Understand repositories, investigate failures, verify AI-generated repairs in isolation. Evidence on every claim.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -23,9 +25,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme="dark"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[var(--rz-bg)] text-[var(--rz-fg)]">
+      <body className="min-h-full flex flex-col bg-[var(--rz-bg)] text-[var(--rz-fg)] font-sans">
         {children}
       </body>
     </html>

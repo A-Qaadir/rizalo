@@ -1,38 +1,58 @@
 import { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-type Tone = "neutral" | "accent" | "good" | "warn" | "bad" | "demo";
+type Tone = "neutral" | "accent" | "good" | "warn" | "bad" | "demo" | "live";
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: Tone;
+  mono?: boolean;
 }
 
 const tones: Record<Tone, string> = {
   neutral:
-    "bg-[var(--rz-surface-3)] text-[var(--rz-fg-muted)] border-[var(--rz-border)]",
+    "bg-transparent text-[var(--rz-fg-muted)] rz-hairline",
   accent:
-    "bg-[var(--rz-accent-weak)] text-[var(--rz-accent)] border-[var(--rz-accent)]/30",
-  good: "bg-[rgba(74,222,128,0.1)] text-[var(--rz-good)] border-[var(--rz-good)]/30",
-  warn: "bg-[rgba(251,191,36,0.1)] text-[var(--rz-warn)] border-[var(--rz-warn)]/30",
-  bad:  "bg-[rgba(248,113,113,0.1)] text-[var(--rz-bad)]  border-[var(--rz-bad)]/30",
-  demo: "bg-[rgba(147,197,253,0.1)] text-[var(--rz-info)] border-[var(--rz-info)]/40",
+    "bg-[var(--rz-accent-weak)] text-[var(--rz-accent)] " +
+    "shadow-[inset_0_0_0_1px_var(--rz-border-accent)]",
+  good:
+    "bg-[rgba(134,216,115,0.08)] text-[var(--rz-good)] " +
+    "shadow-[inset_0_0_0_1px_rgba(134,216,115,0.25)]",
+  warn:
+    "bg-[rgba(226,180,87,0.08)] text-[var(--rz-warn)] " +
+    "shadow-[inset_0_0_0_1px_rgba(226,180,87,0.28)]",
+  bad:
+    "bg-[rgba(224,123,123,0.08)] text-[var(--rz-bad)] " +
+    "shadow-[inset_0_0_0_1px_rgba(224,123,123,0.28)]",
+  demo:
+    "bg-[rgba(147,176,199,0.08)] text-[var(--rz-info)] " +
+    "shadow-[inset_0_0_0_1px_rgba(147,176,199,0.3)]",
+  live:
+    "bg-[var(--rz-accent-weak)] text-[var(--rz-accent)] " +
+    "shadow-[inset_0_0_0_1px_var(--rz-border-accent)]",
 };
 
 export function Badge({
   className,
   tone = "neutral",
+  mono = false,
+  children,
   ...rest
 }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm",
-        "text-[11px] font-medium tracking-wide uppercase",
-        "border",
+        "inline-flex items-center gap-1 px-1.5 h-5 rounded-sm",
+        "text-[10.5px] leading-none tracking-wide uppercase",
+        mono ? "font-mono normal-case tracking-tight" : "font-medium",
         tones[tone],
         className,
       )}
       {...rest}
-    />
+    >
+      {tone === "live" && (
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--rz-accent)] rz-dot-live" />
+      )}
+      {children}
+    </span>
   );
 }

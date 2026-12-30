@@ -8,8 +8,8 @@ export function Card({
   return (
     <div
       className={cn(
-        "bg-[var(--rz-surface)] border border-[var(--rz-border)]",
-        "rounded-lg shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]",
+        "bg-[var(--rz-surface)] rz-hairline rounded-md",
+        "relative overflow-hidden",
         className,
       )}
       {...rest}
@@ -24,8 +24,9 @@ export function CardHeader({
   return (
     <div
       className={cn(
-        "px-5 py-4 border-b border-[var(--rz-border)]",
-        "flex items-center justify-between gap-4",
+        "px-4 h-10 flex items-center justify-between gap-4",
+        "border-b border-[var(--rz-border)]",
+        "bg-[var(--rz-bg-raised)]",
         className,
       )}
       {...rest}
@@ -40,7 +41,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "text-sm font-semibold tracking-wide text-[var(--rz-fg)]",
+        "text-[11.5px] font-semibold uppercase tracking-[0.1em] text-[var(--rz-fg-dim)]",
         className,
       )}
       {...rest}
@@ -52,5 +53,5 @@ export function CardBody({
   className,
   ...rest
 }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-5", className)} {...rest} />;
+  return <div className={cn("p-4", className)} {...rest} />;
 }

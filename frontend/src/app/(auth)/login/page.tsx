@@ -21,12 +21,10 @@ export default function LoginPage() {
     e.preventDefault();
     setStatus("loading");
     setError(null);
-    // Phase 3: no backend yet. We don't fake a session — we show the
-    // honest "backend not available" state and offer the UI preview.
     await new Promise((r) => setTimeout(r, 400));
     setStatus("error");
     setError(
-      "Backend is not running. The API ships in Phase 4. Use “Preview the shell” to inspect the workspace UI.",
+      "Backend not running. The API ships in Phase 4. Use “Preview the shell” to inspect the workspace.",
     );
   }
 
@@ -34,9 +32,9 @@ export default function LoginPage() {
     <Card>
       <CardHeader>
         <CardTitle>Sign in</CardTitle>
-        <Badge tone="demo">Phase 3 · ui only</Badge>
+        <Badge tone="demo" mono>ui only · phase 3</Badge>
       </CardHeader>
-      <CardBody>
+      <CardBody className="p-5">
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <Input
             label="Email"
@@ -61,14 +59,16 @@ export default function LoginPage() {
           />
           <Button
             type="submit"
+            size="lg"
             disabled={status === "loading" || !email || !password}
+            className="mt-1"
           >
             {status === "loading" ? "Signing in…" : "Sign in"}
           </Button>
-          <div className="pt-2 flex items-center justify-between text-sm">
+          <div className="pt-1 flex items-center justify-between text-[12.5px]">
             <Link
               href="/signup"
-              className="text-[var(--rz-accent)] hover:underline"
+              className="text-[var(--rz-fg-muted)] hover:text-[var(--rz-fg)]"
             >
               Create an account
             </Link>

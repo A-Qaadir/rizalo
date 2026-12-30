@@ -30,10 +30,10 @@ export default function SignupPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Create your RIZALO account</CardTitle>
-        <Badge tone="demo">Phase 3 · ui only</Badge>
+        <CardTitle>Create account</CardTitle>
+        <Badge tone="demo" mono>ui only · phase 3</Badge>
       </CardHeader>
-      <CardBody>
+      <CardBody className="p-5">
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <Input
             label="Full name"
@@ -64,12 +64,17 @@ export default function SignupPage() {
             hint="Minimum 8 characters."
             error={error ?? undefined}
           />
-          <Button type="submit" disabled={status === "loading" || !email || !password || !name}>
+          <Button
+            type="submit"
+            size="lg"
+            disabled={status === "loading" || !email || !password || !name}
+            className="mt-1"
+          >
             {status === "loading" ? "Creating…" : "Create account"}
           </Button>
-          <div className="pt-2 text-sm text-[var(--rz-fg-muted)]">
+          <div className="pt-1 text-[12.5px] text-[var(--rz-fg-muted)]">
             Already have an account?{" "}
-            <Link href="/login" className="text-[var(--rz-accent)] hover:underline">
+            <Link href="/login" className="text-[var(--rz-fg)] hover:text-[var(--rz-accent)]">
               Sign in
             </Link>
           </div>
