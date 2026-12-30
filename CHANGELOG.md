@@ -1,0 +1,74 @@
+# Changelog
+
+All notable changes to RIZALO are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use [semver](https://semver.org/).
+
+Links at the bottom of each release jump to the merged PR or ADR where the decision was recorded.
+
+## [Unreleased]
+
+## [0.1.0] — 2026-12-31
+
+First tagged release. Multi-tenant FastAPI backend with repository registration, OTLP span ingestion, in-process repair arena, release guardian, lexical-FTS memory retrieval, bearer-token auth, per-tenant rate limiting, Prometheus metrics, and a production-shaped container image. This is a **foundation**, not a finished product — the surface it exposes is small, documented, and intentionally gated.
+
+### What works end-to-end
+
+- Register a repository and record revisions.
+- Ingest OTLP/HTTP+JSON traces with a per-repo bearer ingest key.
+- Record a test run and investigate a failure.
+- Open a repair arena over multiple candidates, pick a winner by verdict + risk + diff-size + age (`backend/app/repair/arena.py`).
+- Compute a release decision (block/warn/pass) from the arena outcome plus risk signals, persisted with rationale (`backend/app/release/guardian.py`).
+- Search engineering memory by Postgres FTS; the ADR-0004 adoption trigger for pgvector is measurable live.
+- Scrape Prometheus metrics with a bearer-gated `/metrics` endpoint.
+
+### Security posture
+
+- Multi-tenant isolation enforced in every tenanted query; cross-tenant access returns **404, never 403** — proven by `backend/tests/test_cross_tenant_isolation.py` across every tenanted endpoint.
+- Bearer-token authentication (`rzlo_<32 hex>`), SHA-256 hash storage, `hmac.compare_digest` ([ADR-0009](docs/architecture-decisions/ADR-0009-bearer-token-auth.md)).
+- Per-tenant + per-ingest-key rate limiting, fail-open by design ([ADR-0010](docs/architecture-decisions/ADR-0010-rate-limiting.md)).
+- `/metrics` returns 404 when `METRICS_TOKEN` is unset — no accidental exposure.
+- Rootless-Docker sandbox for untrusted repository code ([ADR-0002](docs/architecture-decisions/ADR-0002-sandbox-mechanism.md), hardening invariants in [ADR-0007](docs/architecture-decisions/ADR-0007-sandbox-hardening-tests.md)).
+- Secrets scanner (`backend/scripts/security_sweep.py`) catches hard-coded tokens, raw-SQL interpolation, and logging leaks; CI gates on zero findings.
+
+### Production deployment
+
+- Multi-stage container image: no compiler in the runtime layer, non-root uid 10001, `tini` as PID 1, HEALTHCHECK on `/healthz` ([ADR-0012](docs/architecture-decisions/ADR-0012-production-deployment.md)).
+- Entrypoint supports `serve` (migrate + uvicorn) and `migrate` (one-shot).
+- `infrastructure/compose/docker-compose.prod.yml` fails to start if `POSTGRES_PASSWORD` or `METRICS_TOKEN` is unset.
+- Published images (this release and forward) at `ghcr.io/A-Qaadir/rizalo/backend:<version>`.
+
+### Observability
+
+- Prometheus counters and histograms on every durable state change ([ADR-0011](docs/architecture-decisions/ADR-0011-observability-cardinality.md)).
+- Cardinality discipline: no per-tenant, per-user, or per-commit labels; HTTP `path` label uses the FastAPI route template.
+- Structured JSON logs with a correlation id on every request.
+
+### Known limitations in 0.1.0
+
+- The frontend is scaffolded but not wired to the backend. The usable surface in 0.1.0 is the API.
+- No OIDC / SSO. Bearer tokens are tenant-scoped, not user-scoped.
+- No token expiry — revocation is the only control.
+- `--forwarded-allow-ips '*'` on uvicorn trusts `X-Forwarded-*`; the operator **must** place a reverse proxy in front of port 8000.
+- Vector search is deferred ([ADR-0008](docs/architecture-decisions/ADR-0008-memory-retrieval-fts-vs-vector.md)); baseline lexical recall is measured and honest.
+- No k8s manifests in-tree yet. Compose is the reference target.
+- CI runs the suite + sweep + Dockerfile build. Dependency CVE scan (`pip-audit`), image signing, and image digest pinning are Phase 9.
+
+### How it was built
+
+Nine merged PRs across Phase 7–8, each independently reviewed, each with tests. Full list:
+
+| PR | Phase | Title |
+|---|---|---|
+| [#17](https://github.com/A-Qaadir/rizalo/pull/17) | 7a | Sandbox hardening invariants are test-asserted |
+| [#18](https://github.com/A-Qaadir/rizalo/pull/18) | 7b | Guardian GitHub Action |
+| [#19](https://github.com/A-Qaadir/rizalo/pull/19) | 7c | pgvector ADR + measured baseline |
+| [#20](https://github.com/A-Qaadir/rizalo/pull/20) | 7d | Bearer-token authentication |
+| [#21](https://github.com/A-Qaadir/rizalo/pull/21) | 7e | Per-tenant rate limiting + envelope-headers fix |
+| [#22](https://github.com/A-Qaadir/rizalo/pull/22) | 7f | Observability metrics + `/metrics` endpoint |
+| [#23](https://github.com/A-Qaadir/rizalo/pull/23) | 8a | Production deployment config |
+| [#24](https://github.com/A-Qaadir/rizalo/pull/24) | 8b | Security sweep + ADR consolidation |
+| [#25](https://github.com/A-Qaadir/rizalo/pull/25) | 8c | CI + release workflow + CHANGELOG + v0.1.0 |
+
+Prior phases (0–6) laid the foundation: configuration, migrations, repository registration, test-run recording, investigations, repair candidates, arena evaluation, release guardian, memory retrieval. Those PRs are visible in the repo's merged history.
+
+[Unreleased]: https://github.com/A-Qaadir/rizalo/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/A-Qaadir/rizalo/releases/tag/v0.1.0
