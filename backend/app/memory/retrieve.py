@@ -103,6 +103,19 @@ class MemoryRetriever:
             query=(query or "")[:64],
             hits=len(results),
         )
+        # ADR-0004 trigger metric: did any top-5 hit's title share a
+        # keyword with the query? "no" is the signal pgvector would
+        # improve. Only recorded when the caller supplied a query.
+        if query:
+            from app.observability.metrics import memory_search_queries_total
+            q_tokens = {t.lower() for t in query.split() if len(t) >= 3}
+            matched = any(
+                q_tokens & {t.lower() for t in r.entry.title.split() if len(t) >= 3}
+                for r in results[:5]
+            ) if q_tokens else False
+            memory_search_queries_total.labels(
+                keyword_match="yes" if matched else "no"
+            ).inc()
         return results
 
 

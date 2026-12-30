@@ -229,6 +229,8 @@ class RepairArena:
             candidate_count=len(candidates),
             winner=str(winner_candidate_id) if winner_candidate_id else None,
         )
+        from app.observability.metrics import arena_runs_total
+        arena_runs_total.labels(status=arena.status).inc()
 
         return ArenaOutcome(
             arena_run_id=arena.id,

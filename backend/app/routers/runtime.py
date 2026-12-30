@@ -224,6 +224,8 @@ async def ingest_otlp_traces(
     except ValueError as exc:
         raise HTTPException(status_code=413, detail=str(exc)) from exc
 
+    from app.observability.metrics import span_ingest_rows_total
+    span_ingest_rows_total.inc(count)
     return OtlpIngestResponse(accepted=count)
 
 

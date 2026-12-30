@@ -123,6 +123,8 @@ class ReleaseGuardian:
             risk_band=risk_band,
             commit_sha=commit_sha[:12],
         )
+        from app.observability.metrics import release_decisions_total
+        release_decisions_total.labels(decision=decision, rule=rule).inc()
 
         return GuardianOutcome(
             decision_id=row.id,
