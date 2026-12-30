@@ -38,6 +38,32 @@ import ast
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.testing.paths import is_test_path
+
+# Directories that are never worth walking — they hold vendored code,
+# build output, VCS state, or cached bytecode.
+_SKIP_DIRS = frozenset(
+    {
+        ".venv",
+        "venv",
+        "env",
+        ".env",
+        "node_modules",
+        "__pycache__",
+        ".git",
+        ".hg",
+        ".svn",
+        "build",
+        "dist",
+        ".tox",
+        ".nox",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".ruff_cache",
+        "site-packages",
+    }
+)
+
 
 @dataclass
 class ImportGraph:
@@ -56,7 +82,10 @@ class ImportGraph:
 
 def build_import_graph(workspace: Path) -> ImportGraph:
     workspace = workspace.resolve()
-    all_py: list[Path] = [p for p in workspace.rglob("*.py") if p.is_file()]
+    all_py: list[Path] = [
+        p for p in workspace.rglob("*.py")
+        if p.is_file() and not _in_skip_dir(p, workspace)
+    ]
 
     # Map every module name we can see to its primary file so we can
     # resolve imports later. Supports `pkg.sub` -> `pkg/sub.py` and
@@ -116,10 +145,10 @@ def build_import_graph(workspace: Path) -> ImportGraph:
 
 
 def select_tests(
-    graph: ImportGraph,
+    graphs: ImportGraph | list[ImportGraph],
     changed_files: list[str],
     *,
-    test_path_predicate=None,
+    test_path_predicate=is_test_path,
 ) -> tuple[list[str], str | None]:
     """Return (selected_test_files, reason_for_fallback_or_None).
 
@@ -127,9 +156,14 @@ def select_tests(
       - a changed file isn't a .py file (config, template, binary)
       - a changed file is marked unsafe (dynamic import nearby)
       - a changed file transitively hits an unsafe file
+
+    ``graphs`` may be a single ImportGraph or a list. Passing BOTH the
+    before- and after-patch graphs catches tests whose reverse-import
+    edge existed only in one of them (e.g. a removed re-export file)
+    \u2014 the verifier uses this to avoid a false ``fixed`` verdict.
     """
-    if test_path_predicate is None:
-        from app.repair.verify import _is_test_path as test_path_predicate  # noqa
+    if isinstance(graphs, ImportGraph):
+        graphs = [graphs]
 
     if not changed_files:
         return [], "no files changed"
@@ -137,24 +171,25 @@ def select_tests(
     for f in changed_files:
         if not f.endswith(".py"):
             return [], f"non-python file changed: {f}"
-        if f in graph.unsafe:
-            return [], f"changed file has dynamic imports: {f}"
+        for g in graphs:
+            if f in g.unsafe:
+                return [], f"changed file has dynamic imports: {f}"
 
-    # Reverse BFS: starting from each changed file, find every importer
-    # reachable.
+    # Reverse BFS in each graph; union the reachable sets.
     reachable: set[str] = set()
-    frontier: list[str] = list(changed_files)
-    seen = set(frontier)
     hit_unsafe: str | None = None
-    while frontier:
-        current = frontier.pop()
-        reachable.add(current)
-        for importer in graph.importers_of(current):
-            if importer in graph.unsafe:
-                hit_unsafe = importer
-            if importer not in seen:
-                seen.add(importer)
-                frontier.append(importer)
+    for g in graphs:
+        frontier: list[str] = list(changed_files)
+        seen = set(frontier)
+        while frontier:
+            current = frontier.pop()
+            reachable.add(current)
+            for importer in g.importers_of(current):
+                if importer in g.unsafe:
+                    hit_unsafe = importer
+                if importer not in seen:
+                    seen.add(importer)
+                    frontier.append(importer)
     if hit_unsafe is not None:
         return [], f"reverse-import closure crosses unsafe file: {hit_unsafe}"
 
@@ -164,6 +199,14 @@ def select_tests(
 
 def _relposix(p: Path, root: Path) -> str:
     return p.resolve().relative_to(root).as_posix()
+
+
+def _in_skip_dir(p: Path, root: Path) -> bool:
+    try:
+        rel = p.resolve().relative_to(root)
+    except ValueError:
+        return True
+    return any(part in _SKIP_DIRS for part in rel.parts)
 
 
 def _path_to_module(rel: str) -> str | None:

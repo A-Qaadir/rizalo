@@ -23,17 +23,8 @@ from app.models.testing import TestRun
 from app.repair.workspace import PatchError, apply_unified_diff, copy_workspace
 from app.sandbox import DockerSandbox
 from app.testing.impact import build_import_graph, select_tests
+from app.testing.paths import is_test_path as _is_test_path  # re-export
 from app.testing.runner import TestRunService
-
-
-def _is_test_path(rel: str) -> bool:
-    """A patch that touches any of these can bias the verifier by weakening
-    the very test we're using as the oracle."""
-    p = rel.replace("\\", "/")
-    if p.startswith("tests/") or "/tests/" in p:
-        return True
-    name = p.rsplit("/", 1)[-1]
-    return name.startswith("test_") or name.endswith("_test.py") or name == "conftest.py"
 
 logger = structlog.get_logger(__name__)
 
@@ -125,8 +116,16 @@ class IndependentVerifier:
             selected_paths: str | list[str] = test_path
             selection_note = "ran full suite (no change-impact selection)"
             try:
-                graph = build_import_graph(after_ws)
-                selected, fallback = select_tests(graph, list(applied.files_changed))
+                # Build BOTH graphs — the before-patch one catches tests
+                # whose reverse-import edge was only there BEFORE (e.g. a
+                # file the patch deleted). Without this a removed
+                # re-export would make the verifier miss the broken test
+                # and record a false ``fixed``.
+                before_graph = build_import_graph(source_workspace)
+                after_graph = build_import_graph(after_ws)
+                selected, fallback = select_tests(
+                    [before_graph, after_graph], list(applied.files_changed)
+                )
                 if fallback is None and selected:
                     selected_paths = selected
                     selection_note = (

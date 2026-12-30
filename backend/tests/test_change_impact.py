@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from app.testing.impact import ImportGraph, build_import_graph, select_tests
+from app.testing.paths import is_test_path
 
 
 def _write(root: Path, rel: str, body: str) -> None:
@@ -136,3 +137,61 @@ def test_select_handles_syntax_errors_as_unsafe(tmp_path: Path) -> None:
     _write(tmp_path, "src/broken.py", "def this is not valid python(\n")
     g = build_import_graph(tmp_path)
     assert "src/broken.py" in g.unsafe
+
+
+def test_build_graph_skips_venv_and_vendored_dirs(tmp_path: Path) -> None:
+    _write(tmp_path, "src/__init__.py", "")
+    _write(tmp_path, "src/mod.py", "x = 1\n")
+    # These should all be ignored.
+    _write(tmp_path, ".venv/lib/site-packages/foo.py", "import importlib\n")
+    _write(tmp_path, "node_modules/thing/wat.py", "import os\n")
+    _write(tmp_path, "__pycache__/garbage.py", "x\n")
+    _write(tmp_path, "build/intermediate.py", "x\n")
+    g = build_import_graph(tmp_path)
+    assert "src/mod.py" in g.imports
+    assert ".venv/lib/site-packages/foo.py" not in g.imports
+    assert "node_modules/thing/wat.py" not in g.imports
+    assert "__pycache__/garbage.py" not in g.imports
+    assert "build/intermediate.py" not in g.imports
+
+
+def test_select_catches_removed_file_via_before_graph(tmp_path: Path) -> None:
+    """Before: tests/test_x.py imports src.bridge which re-exports from
+    src.target. Patch deletes src.bridge. After-graph alone would miss
+    the test (test imports a now-missing file), but the before-graph
+    sees the edge and the test is selected."""
+    # BEFORE workspace
+    before = tmp_path / "before"
+    before.mkdir()
+    _write(before, "src/__init__.py", "")
+    _write(before, "src/target.py", "VAL = 1\n")
+    _write(before, "src/bridge.py", "from src.target import VAL\n")
+    _write(before, "tests/__init__.py", "")
+    _write(before, "tests/test_x.py", "from src.bridge import VAL\n")
+
+    # AFTER workspace: bridge is gone.
+    after = tmp_path / "after"
+    after.mkdir()
+    _write(after, "src/__init__.py", "")
+    _write(after, "src/target.py", "VAL = 1\n")
+    _write(after, "tests/__init__.py", "")
+    _write(after, "tests/test_x.py", "from src.bridge import VAL\n")
+
+    before_g = build_import_graph(before)
+    after_g = build_import_graph(after)
+
+    # Using AFTER graph only — the test would be MISSED (the bridge
+    # edge no longer exists post-patch).
+    after_only, _ = select_tests(after_g, ["src/bridge.py"])
+    assert after_only == []
+
+    # Using BOTH graphs — the test IS caught via the before edge.
+    both, fallback = select_tests([before_g, after_g], ["src/bridge.py"])
+    assert fallback is None
+    assert both == ["tests/test_x.py"]
+
+
+def test_is_test_path_module_is_shared() -> None:
+    assert is_test_path("tests/test_x.py")
+    assert is_test_path("a/conftest.py")
+    assert not is_test_path("src/calc.py")
