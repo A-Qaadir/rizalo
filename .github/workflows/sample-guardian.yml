@@ -21,9 +21,13 @@ on:
         required: true
         type: string
 
+permissions: {}
+
 jobs:
   guardian:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
 

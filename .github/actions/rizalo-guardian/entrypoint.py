@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -27,6 +29,29 @@ _EXIT_OK = 0
 _EXIT_GATE = 1
 _EXIT_CONFIG = 2
 _EXIT_BACKEND = 3
+
+
+# Minimal token/secret scrubber for anything echoed to CI logs. Matches
+# the runtime redactor's spirit (app/runtime/redaction.py): a conservative
+# denylist of well-known credential prefixes, plus Authorization/Bearer
+# forms. Overmatching is fine here — the alternative is leaking a real
+# token into a public log.
+_SECRET_PATTERNS = [
+    re.compile(r"(?i)\bbearer\s+[a-z0-9._\-]{8,}"),
+    re.compile(r"(?i)\bauthorization\s*[:=]\s*\S+"),
+    re.compile(r"\bsk-[a-z0-9]{16,}", re.IGNORECASE),
+    re.compile(r"\bghp_[a-z0-9]{20,}", re.IGNORECASE),
+    re.compile(r"\bghs_[a-z0-9]{20,}", re.IGNORECASE),
+    re.compile(r"(?i)\baws_[a-z0-9_]*key[a-z0-9_]*\s*=\s*\S+"),
+    re.compile(r"(?i)x-dev-tenant\s*:\s*\S+"),
+    re.compile(r"(?i)x-rizalo-\S+\s*:\s*\S+"),
+]
+
+
+def _scrub(text: str) -> str:
+    for pat in _SECRET_PATTERNS:
+        text = pat.sub("[REDACTED]", text)
+    return text
 
 
 _BAND_EMOJI = {
@@ -76,15 +101,28 @@ def _post_decision(
             "X-Dev-Tenant": tenant,
         },
     )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            body = resp.read()
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:500]
-        print(f"::error::backend HTTP {exc.code}: {detail}", file=sys.stderr)
-        sys.exit(_EXIT_BACKEND)
-    except urllib.error.URLError as exc:
-        print(f"::error::backend unreachable: {exc}", file=sys.stderr)
+    # One retry on transient 5xx or network blips. The decision endpoint
+    # is deterministic per (arena_run_id, commit_sha) so idempotency is
+    # safe. Three attempts total, 2s + 4s backoff, bounded.
+    last_err: str = ""
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                body = resp.read()
+            break
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:200]
+            last_err = f"HTTP {exc.code}: {_scrub(detail).splitlines()[0] if detail else ''}"
+            if exc.code < 500 or attempt == 2:
+                print(f"::error::backend {last_err}", file=sys.stderr)
+                sys.exit(_EXIT_BACKEND)
+        except urllib.error.URLError as exc:
+            last_err = _scrub(str(exc))[:200]
+            if attempt == 2:
+                print(f"::error::backend unreachable: {last_err}", file=sys.stderr)
+                sys.exit(_EXIT_BACKEND)
+        time.sleep(2 * (attempt + 1))
+    else:  # pragma: no cover — loop always breaks or exits
         sys.exit(_EXIT_BACKEND)
 
     try:
@@ -150,9 +188,20 @@ def _gate(decision_name: str, fail_on: str) -> int:
     return _EXIT_OK
 
 
+def _mask(value: str) -> None:
+    """Register a value with the Actions runner so any future echo of
+    it is replaced by ***. Belt-and-suspenders: GitHub auto-masks
+    values registered as ${{ secrets.X }}, but values passed through
+    `with:` inputs from a calling workflow are NOT auto-masked even
+    when sourced from a secret. Register them here."""
+    if value:
+        print(f"::add-mask::{value}")
+
+
 def main() -> int:
     url = _env("RIZALO_URL")
     tenant = _env("RIZALO_TENANT")
+    _mask(tenant)  # may be a bearer token in Phase 7d; mask preventively
     repository_id = _env("RIZALO_REPOSITORY_ID")
     arena_run_id = _env("RIZALO_ARENA_RUN_ID")
     release_ref = _env("RIZALO_RELEASE_REF")

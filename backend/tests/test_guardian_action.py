@@ -145,9 +145,11 @@ def test_post_decision_sends_right_payload_and_headers(entrypoint, monkeypatch) 
 
 def test_post_decision_exits_on_backend_http_error(entrypoint, monkeypatch) -> None:
     def fake_urlopen(req, timeout=None):
-        raise HTTPError(req.full_url, 500, "boom", {}, io.BytesIO(b'{"detail":"x"}'))
+        # 4xx is non-retryable — must exit immediately.
+        raise HTTPError(req.full_url, 422, "bad", {}, io.BytesIO(b'{"detail":"x"}'))
 
     monkeypatch.setattr(entrypoint.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(entrypoint.time, "sleep", lambda *_a, **_k: None)
     with pytest.raises(SystemExit) as exc:
         entrypoint._post_decision(
             url="https://rizalo.example.com",
@@ -158,6 +160,40 @@ def test_post_decision_exits_on_backend_http_error(entrypoint, monkeypatch) -> N
             commit_sha="a" * 40,
         )
     assert exc.value.code == entrypoint._EXIT_BACKEND
+
+
+def test_post_decision_retries_on_5xx_then_succeeds(entrypoint, monkeypatch) -> None:
+    calls = {"n": 0}
+
+    def fake_urlopen(req, timeout=None):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise HTTPError(req.full_url, 503, "retry", {}, io.BytesIO(b'{"d":"later"}'))
+        return _FakeResponse({"decision": "pass", "rationale": "ok", "evidence": {}})
+
+    monkeypatch.setattr(entrypoint.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(entrypoint.time, "sleep", lambda *_a, **_k: None)
+    out = entrypoint._post_decision(
+        url="https://rizalo.example.com",
+        tenant="t",
+        repository_id="r",
+        arena_run_id="a",
+        release_ref="refs/heads/main",
+        commit_sha="a" * 40,
+    )
+    assert out["decision"] == "pass"
+    assert calls["n"] == 3  # two 503s + one success
+
+
+def test_scrub_redacts_bearer_and_auth_headers(entrypoint) -> None:
+    text = (
+        "boom: Authorization: Bearer abcd1234efgh5678\n"
+        "and X-Dev-Tenant: 12345678-9abc-def0-1234-56789abcdef0 too"
+    )
+    out = entrypoint._scrub(text)
+    assert "abcd1234efgh5678" not in out
+    assert "12345678-9abc-def0" not in out
+    assert "[REDACTED]" in out
 
 
 # ---- integration: _write_output + _write_summary are multiline-safe ----
