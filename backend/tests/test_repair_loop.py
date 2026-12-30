@@ -38,7 +38,7 @@ from app.models.repository import RepoRevision, Repository
 from app.models.testing import Investigation, TestResult, TestRun
 from app.repair.memory import record_repair_outcome
 from app.repair.propose import manual_candidate
-from app.repair.verify import IndependentVerifier
+from app.repair.verify import IndependentVerifier, _is_test_path
 from app.repair.workspace import PatchError, apply_unified_diff, copy_workspace
 from app.sandbox import DockerSandbox
 from app.testing.investigate import HeuristicRanker
@@ -123,6 +123,73 @@ def test_apply_diff_refuses_path_traversal(tmp_path: Path) -> None:
     )
     with pytest.raises(PatchError, match="unsafe"):
         apply_unified_diff(tmp_path, diff)
+
+
+def test_apply_diff_refuses_symlink_inside_workspace(tmp_path: Path) -> None:
+    # Set up: real file + symlink alongside it, both inside the workspace.
+    real = tmp_path / "real.py"
+    real.write_text("x = 1\n")
+    link = tmp_path / "link.py"
+    try:
+        link.symlink_to(real)
+    except (OSError, NotImplementedError):
+        pytest.skip("platform cannot create symlinks for this user")
+
+    diff = (
+        "--- a/link.py\n"
+        "+++ b/link.py\n"
+        "@@ -1,1 +1,1 @@\n"
+        "-x = 1\n"
+        "+x = 2\n"
+    )
+    with pytest.raises(PatchError, match="symlink"):
+        apply_unified_diff(tmp_path, diff)
+    # The real file must be untouched.
+    assert real.read_text() == "x = 1\n"
+
+
+def test_apply_diff_creates_a_new_file(tmp_path: Path) -> None:
+    diff = (
+        "--- /dev/null\n"
+        "+++ b/helper.py\n"
+        "@@ -0,0 +1,2 @@\n"
+        "+def helper():\n"
+        "+    return 1\n"
+    )
+    result = apply_unified_diff(tmp_path, diff)
+    assert result.files_changed == ["helper.py"]
+    assert (tmp_path / "helper.py").read_text() == "def helper():\n    return 1\n"
+
+
+def test_apply_diff_deletes_a_file(tmp_path: Path) -> None:
+    (tmp_path / "gone.py").write_text("old\n")
+    diff = (
+        "--- a/gone.py\n"
+        "+++ /dev/null\n"
+    )
+    result = apply_unified_diff(tmp_path, diff)
+    assert result.files_changed == ["gone.py"]
+    assert not (tmp_path / "gone.py").exists()
+
+
+@pytest.mark.parametrize(
+    "p",
+    [
+        "tests/test_x.py",
+        "src/tests/helper.py",
+        "test_foo.py",
+        "subpkg/test_bar.py",
+        "a/conftest.py",
+        "my_test.py",
+    ],
+)
+def test_is_test_path_detects_test_files(p: str) -> None:
+    assert _is_test_path(p)
+
+
+@pytest.mark.parametrize("p", ["src/calc.py", "app/testing/runner.py", "a/b.py"])
+def test_is_test_path_does_not_false_positive(p: str) -> None:
+    assert not _is_test_path(p)
 
 
 def test_apply_diff_detects_context_mismatch(tmp_path: Path) -> None:

@@ -24,6 +24,16 @@ from app.repair.workspace import PatchError, apply_unified_diff, copy_workspace
 from app.sandbox import DockerSandbox
 from app.testing.runner import TestRunService
 
+
+def _is_test_path(rel: str) -> bool:
+    """A patch that touches any of these can bias the verifier by weakening
+    the very test we're using as the oracle."""
+    p = rel.replace("\\", "/")
+    if p.startswith("tests/") or "/tests/" in p:
+        return True
+    name = p.rsplit("/", 1)[-1]
+    return name.startswith("test_") or name.endswith("_test.py") or name == "conftest.py"
+
 logger = structlog.get_logger(__name__)
 
 
@@ -80,7 +90,7 @@ class IndependentVerifier:
         after_ws = copy_workspace(source_workspace)
         try:
             try:
-                apply_unified_diff(after_ws, repair.diff)
+                applied = apply_unified_diff(after_ws, repair.diff)
             except PatchError as exc:
                 return self._record(
                     repair,
@@ -89,6 +99,23 @@ class IndependentVerifier:
                     before=before_run_id,
                     after=None,
                 )
+
+            # Golden rule: the test, not the patch, is the oracle. Refuse
+            # any patch that touches a test file — otherwise a weakened
+            # assertion would re-run green and we'd write "fixed" to memory.
+            tainted = [f for f in applied.files_changed if _is_test_path(f)]
+            if tainted:
+                return self._record(
+                    repair,
+                    verdict="error",
+                    notes=(
+                        f"patch modified test file(s) {tainted}; refusing to "
+                        "verify because a weakened test would bias the oracle"
+                    ),
+                    before=before_run_id,
+                    after=None,
+                )
+
             after_run_id = runner.run_pytest(
                 repository=repository,
                 revision=revision,
@@ -156,7 +183,11 @@ def _compare(before: TestRun, after: TestRun) -> tuple[str, str]:
             f"all tests pass after patch (was {before.failed} failed, "
             f"{before.errored} errored; now 0/0 over {after.total} tests)",
         )
-    if after_failed >= before_failed and after.passed < before.passed:
+    # Only flag a true regression: failures must actually exist AFTER the
+    # patch AND the passing count must drop. A pass -> skip transition is
+    # NOT a regression (the test still didn't fail), so require the "after"
+    # run to have real failures before we blame the patch.
+    if after_failed > 0 and after_failed >= before_failed and after.passed < before.passed:
         return (
             "regressed",
             f"patch introduced regressions: {after_failed} failing after "
