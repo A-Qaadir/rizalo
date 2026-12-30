@@ -149,6 +149,12 @@ def test_release_decision_returns_429_with_retry_after(seeded_arena_and_repo, mo
     fresh = InMemoryLimiter()
     ratelimit_deps.set_limiter(fresh)
 
+    # Freeze monotonic time so the bucket doesn't refill during the
+    # ~1s loop — otherwise the test is flaky in the full suite.
+    from app.ratelimit import limiter as limiter_mod
+    frozen = [0.0]
+    monkeypatch.setattr(limiter_mod.time, "monotonic", lambda: frozen[0])
+
     client = TestClient(app)
     body = {
         "release_ref": "refs/heads/main",
@@ -181,6 +187,11 @@ def test_release_decision_returns_429_with_retry_after(seeded_arena_and_repo, mo
 def test_release_decision_different_tenants_dont_share_budget(seeded_arena_and_repo, monkeypatch) -> None:
     """A noisy tenant must not starve a quiet one."""
     tid, rid, arena_id = seeded_arena_and_repo
+
+    # Freeze monotonic time (see previous test for why).
+    from app.ratelimit import limiter as limiter_mod
+    frozen = [0.0]
+    monkeypatch.setattr(limiter_mod.time, "monotonic", lambda: frozen[0])
 
     # Second tenant with its own repo + arena.
     tid2 = uuid4()
