@@ -61,5 +61,5 @@ See [ADR-0012](docs/architecture-decisions/ADR-0012-production-deployment.md). S
 ## Supply chain
 
 - Python dependencies are pinned in `backend/pyproject.toml`.
-- Dependency CVE scanning (`pip-audit`) is run manually; automating it in CI is a Phase 9 task.
-- Base images: `python:3.12-slim` and `postgres:16-alpine` from Docker Hub official images. Image digest pinning is a Phase 9 task.
+- Dependency CVE scanning (`pip-audit`) is run manually; automating it in CI is scheduled for the PR that also bumps the deps needed to make CI green on introduction.
+- Base images (`python:3.12-slim`, `postgres:16-alpine`, `redis:7-alpine`) are pinned by `@sha256:<64 hex>` across the Dockerfile and both compose files. The pin policy and refresh cadence are in [`docs/deployment/image-pins.md`](docs/deployment/image-pins.md); a CI lint (`backend/tests/test_image_pins.py`) fails on any `FROM` or `image:` that drops its digest.

@@ -56,3 +56,9 @@ The production compose exposes port 8000 for the API. Postgres and Redis are rea
 - The multi-stage build is slightly longer than a single-stage one.
 - `--forwarded-allow-ips '*'` requires an operator to actually place a reverse proxy; a misconfigured deployment that exposes 8000 directly would trust client-supplied headers.
 - No k8s manifests in this ADR. Compose is the Phase 8 reference target; manifests are a Phase 9 concern once the first operator picks one.
+
+## Addendum — Phase 9b: base-image digest pinning (2026-12-31)
+
+Every `FROM` in `backend/Dockerfile` and every `image:` in the compose files now carries a `@sha256:<64 hex>` suffix alongside the human-readable tag. A floating tag like `postgres:16-alpine` is a promise you cannot verify; a digest is an identity.
+
+The refresh procedure is scripted (`scripts/pin_base_images.sh` talks to Docker Hub's registry API directly — no local Docker daemon needed) and the policy is in [`docs/deployment/image-pins.md`](../deployment/image-pins.md). A new pin-shape lint ([`backend/tests/test_image_pins.py`](../../backend/tests/test_image_pins.py)) fails CI if any `FROM` or `image:` grows a reference without a digest, so this cannot silently decay.

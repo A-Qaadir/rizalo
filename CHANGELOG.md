@@ -8,9 +8,14 @@ Links at the bottom of each release jump to the merged PR or ADR where the decis
 
 ### Added
 - **Token expiry** ([#26](https://github.com/A-Qaadir/rizalo/pull/26), Phase 9a). Optional `ttl_days` at mint time (1..365); `verify()` raises `ExpiredToken` for a stale token so the HTTP surface returns `401 token expired` — distinct from `invalid`/`revoked` so a client can offer "rotate" instead of a generic auth error. Pre-0010 tokens keep working (NULL `expires_at` = immortal, back-compat preserved). Partial index on `expires_at IS NOT NULL` so "which tokens expire soon" stays cheap. See the updated [ADR-0009](docs/architecture-decisions/ADR-0009-bearer-token-auth.md).
+- **Base-image SHA256 pinning** ([#27](https://github.com/A-Qaadir/rizalo/pull/27), Phase 9b). Every `FROM` in `backend/Dockerfile` and every `image:` in both compose files is now pinned to a specific `@sha256:<64 hex>` alongside the human tag. A floating tag can silently resolve to different bytes across days; a digest is an identity. Refresh is scripted and offline-safe (`scripts/pin_base_images.sh` talks to Docker Hub's registry API; no local Docker daemon). A new pin-shape lint (`backend/tests/test_image_pins.py`) fails CI if a new base-image reference lands without a digest, so this cannot silently decay. Policy and refresh cadence in [docs/deployment/image-pins.md](docs/deployment/image-pins.md); see the Phase 9b addendum to [ADR-0012](docs/architecture-decisions/ADR-0012-production-deployment.md).
 
 ### Removed from the 0.1.0 "known limitations" list
 - "Tokens don't expire automatically — revocation is the only control" is no longer true as of this release. Operators can now opt in with `ttl_days` and rotate on a schedule.
+- "Image digest pinning is a Phase 9 task" — done in #27.
+
+### Still deferred
+- `pip-audit` in CI remains deferred until a follow-up PR can bump the deps that currently pull CVE-affected transitives (`redis==5.3.0` pins `PyJWT~=2.9.0`; `fastapi==0.120.4` pins `starlette<0.55`). Introducing pip-audit alongside a mass-ignore file would undermine the point of the audit — the correct pattern is to ship the audit WITH the dep bumps so CI goes green on the same commit. Scheduled as Phase 9c.
 
 ## [0.1.0] — 2026-12-31
 
