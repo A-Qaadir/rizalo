@@ -12,6 +12,8 @@ from app.db import Base
 
 # Import all models so autogenerate sees them.
 from app.models import identity, repair, repository, runtime, testing  # noqa: F401
+# repair now also exports ArenaRun / ArenaEntry
+
 
 config = context.config
 
