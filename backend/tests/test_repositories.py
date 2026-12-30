@@ -99,6 +99,21 @@ def test_register_rejects_non_allowlisted_host(
             )
 
 
+def test_register_rejects_plain_http(
+    tenant_id: UUID, tmp_storage: RepositoryStorage
+) -> None:
+    """Plain http opens a MITM window at clone time; HTTPS only."""
+    with SessionLocal() as s:
+        svc = RepositoryService(s, tmp_storage)
+        with pytest.raises(RepositoryError, match="scheme"):
+            svc.register(
+                tenant_id=tenant_id,
+                slug="hello-world",
+                display_name="x",
+                url="http://github.com/octocat/Hello-World.git",
+            )
+
+
 def test_register_rejects_credentials_in_url(
     tenant_id: UUID, tmp_storage: RepositoryStorage
 ) -> None:

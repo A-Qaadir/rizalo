@@ -25,9 +25,11 @@ from app.repositories.storage import RepositoryStorage
 
 logger = structlog.get_logger(__name__)
 
-# Phase 5 accepts only public read-only URLs over http(s) or the Phase-5
-# allowed hosts. SSH urls arrive with the Local Agent in Phase 6.
-_ALLOWED_SCHEMES = {"http", "https"}
+# Phase 5 accepts only public read-only HTTPS URLs on the Phase-5
+# allowed hosts. Plain http is rejected: every allowlisted forge is
+# HTTPS-only, and http would open a MITM / DNS-rebinding window at
+# clone time for no gain. SSH urls arrive with the Local Agent in Phase 6.
+_ALLOWED_SCHEMES = {"https"}
 _ALLOWED_HOSTS = {"github.com", "gitlab.com", "bitbucket.org", "codeberg.org"}
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9\-_]{0,62}[a-z0-9]$")
 
