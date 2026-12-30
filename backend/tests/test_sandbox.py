@@ -17,6 +17,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -123,6 +124,47 @@ def test_walltime_cap_kills_sleep_loop() -> None:
     ))
     assert r.killed_by == "walltime"
     assert r.duration_seconds < 10
+
+
+@pytestmark_docker
+def test_walltime_actually_stops_the_container_on_the_daemon() -> None:
+    """Regression for the earlier review finding: SIGKILLing the docker CLI
+    does NOT stop the container on the daemon. The backend must actively
+    `docker kill` it. Without the fix, the container keeps running after
+    `run()` returns, and this assertion fails."""
+    docker = shutil.which("docker")
+    assert docker is not None
+
+    # Count rizalo-sb-* containers before the run.
+    def rizalo_count() -> int:
+        out = subprocess.run(
+            [docker, "ps", "--filter", "name=rizalo-sb-", "--format", "{{.Names}}"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        return len([ln for ln in out.stdout.splitlines() if ln.startswith("rizalo-sb-")])
+
+    before = rizalo_count()
+
+    sb = DockerSandbox()
+    sb.ensure_runner_image()
+    r = sb.run(SandboxSpec(
+        image=RUNNER_IMAGE,
+        command=["sh", "-c", "sleep 300"],  # far beyond walltime
+        limits=SandboxLimits(walltime_seconds=2),
+    ))
+    assert r.killed_by == "walltime"
+
+    # Give the daemon a brief moment to finalise cleanup.
+    for _ in range(20):
+        if rizalo_count() <= before:
+            break
+        time.sleep(0.25)
+    assert rizalo_count() <= before, (
+        "a rizalo-sb-* container is still Up after walltime fired — "
+        "walltime kill did not actually stop the container on the daemon"
+    )
 
 
 @pytestmark_docker

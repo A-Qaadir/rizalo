@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 import structlog
@@ -125,10 +126,17 @@ class DockerSandbox(SandboxBackend):
         limits = spec.limits
         tmpfs_mb = max(16, limits.memory_mb // 2)
 
+        # Name the container so we can actually `docker kill` it on walltime.
+        # Without --name, a Python SIGKILL of the CLI leaves the container
+        # running on the daemon until it finishes on its own — walltime
+        # becomes cosmetic.
+        container_name = f"rizalo-sb-{uuid.uuid4().hex}"
+
         cmd: list[str] = [
             self._docker,
             "run",
             "--rm",
+            "--name", container_name,
             "--network=none",
             "--read-only",
             "--cap-drop=ALL",
@@ -175,7 +183,16 @@ class DockerSandbox(SandboxBackend):
             )
         except subprocess.TimeoutExpired as exc:
             duration = time.monotonic() - started
-            logger.warning("sandbox_run_walltime", kind=spec.kind, duration=duration)
+            # The CLI we just SIGKILLed does NOT stop the container on the
+            # daemon — it keeps running until it finishes on its own. We
+            # must actively `docker kill` it, or walltime is a lie.
+            self._force_kill_container(container_name)
+            logger.warning(
+                "sandbox_run_walltime",
+                kind=spec.kind,
+                duration=duration,
+                container=container_name,
+            )
             stdout = (exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or ""))
             stderr = (exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or ""))
             stdout, stderr, truncated = _truncate_output(stdout, stderr, limits.output_bytes)
@@ -218,6 +235,35 @@ class DockerSandbox(SandboxBackend):
             killed_by=killed_by,
             output_truncated=truncated,
         )
+
+    def _force_kill_container(self, name: str) -> None:
+        """Best-effort `docker kill` + wait for removal. Never raises:
+        a walltime path must always return a SandboxResult."""
+        try:
+            subprocess.run(
+                [self._docker, "kill", name],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except (subprocess.SubprocessError, FileNotFoundError) as exc:
+            logger.warning("sandbox_force_kill_failed", container=name, error=str(exc))
+            return
+        # With --rm, Docker removes the container after it exits. Poll briefly
+        # so a caller that inspects `docker ps` right after sees it gone.
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            r = subprocess.run(
+                [self._docker, "inspect", "--format", "{{.State.Running}}", name],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            if r.returncode != 0:  # container no longer exists
+                return
+            if r.stdout.strip() == "false":
+                return
+            time.sleep(0.1)
 
 
 # ---- helpers ----
