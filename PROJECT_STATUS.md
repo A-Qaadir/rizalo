@@ -3,8 +3,8 @@
 Living document. Update whenever a task transitions state. Dates are ISO (YYYY-MM-DD).
 
 **Last updated:** 2026-12-30
-**Current phase:** Phase 0 — Foundation
-**Current milestone:** M0.1 — Repo scaffolding and durable documentation
+**Current phase:** Phase 1 — Research and specification
+**Current milestone:** M1.1–M1.3, M1.6 drafts complete; M1.4 (literature review) next session.
 **Next gate:** Phase 2 architecture review (user approval required before Phase 5 implementation)
 
 ---
@@ -24,7 +24,7 @@ Living document. Update whenever a task transitions state. Dates are ISO (YYYY-M
 | P0-09 | `docs/` index + section READMEs | ✅ Done | assistant | Product, architecture, API, security, workflows, design, deployment, database. |
 | P0-10 | `research/` index + section READMEs | ✅ Done | assistant | Literature review, competitive analysis, RQ, experiments, datasets, results. |
 | P0-11 | ADR-0001 recorded | ✅ Done | assistant | Initial stack choice: Next.js + FastAPI + PostgreSQL + Anthropic adapter. |
-| P0-12 | `git init` + initial commit | ⏳ Pending user approval | user | Proposed, not executed. See closing question. |
+| P0-12 | `git init` + initial commit | ✅ Done | user approved | Branch `main`, commit `c28875f`. Identity set via env vars for this commit (global git config not modified). |
 | P0-13 | Master spec archived | ✅ Done | assistant | Stored verbatim at `docs/product/master-spec.md`. |
 
 ### Known gaps / explicit limitations at end of Phase 0
@@ -39,14 +39,14 @@ Living document. Update whenever a task transitions state. Dates are ISO (YYYY-M
 
 | ID | Task | Status | Notes |
 | --- | --- | --- | --- |
-| P1-01 | Product requirements document (PRD) | ⬜ Not started | Draft lives at `docs/product/prd.md` once Phase 1 begins. |
-| P1-02 | Software requirements specification (SRS) | ⬜ Not started | |
-| P1-03 | User personas and journeys | ⬜ Not started | Four personas: student, individual dev, professional engineer, team admin. |
-| P1-04 | Literature review | ⬜ Not started | Verified citations only. See `research/literature-review/README.md`. |
-| P1-05 | Competitive analysis | ⬜ Not started | Sentry/Seer, SonarQube, Copilot, GitHub autofix, Datadog, mabl, Semgrep, OpenTelemetry. |
-| P1-06 | Research questions + hypotheses | ⬜ Not started | RQ1–RQ5 from master spec. |
-| P1-07 | Benchmark shortlist | ⬜ Not started | SWE-bench, Defects4J, BugsInPy. |
-| P1-08 | Evaluation plan | ⬜ Not started | |
+| P1-01 | Product requirements document (PRD) | ✅ Done | `docs/product/prd.md`. 15 sections, open questions carried forward to architecture review. |
+| P1-02 | Software requirements specification (SRS) | ✅ Done | `docs/product/srs.md`. FR/NFR with acceptance criteria, traceability to capabilities C1–C13. |
+| P1-03 | User personas (journeys later) | ✅ Done | `docs/product/personas.md`. P1 student, P2 individual dev, P3 professional engineer, P4 admin. Detailed journeys deferred. |
+| P1-04 | Literature review | ⬜ Not started | **Next session.** Minimum 25 verified sources. |
+| P1-05 | Competitive analysis | ⬜ Not started | After literature. 8+ products, vendor-sourced claims. |
+| P1-06 | Research questions + hypotheses | ✅ Done (skeletons) | `research/research-questions/RQ1..RQ5.md`. Hypotheses, variables, baselines, procedures, threats. Literature anchoring in M1.4. |
+| P1-07 | Benchmark shortlist | ⬜ Not started | SWE-bench Verified, Defects4J, BugsInPy — detailed evaluation after literature review. |
+| P1-08 | Evaluation plan | ⬜ Not started | Composed from RQ files once baselines + datasets are fixed. |
 
 ---
 
