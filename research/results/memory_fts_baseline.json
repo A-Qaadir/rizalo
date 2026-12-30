@@ -1,0 +1,208 @@
+{
+  "environment": {
+    "postgres_version": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+    "default_text_search_config": "pg_catalog.english",
+    "ts_dictionary_used": "english"
+  },
+  "corpus_size": 17,
+  "query_count": 24,
+  "k": 5,
+  "lexical": {
+    "hits": 9,
+    "total": 12,
+    "recall": 0.75
+  },
+  "paraphrased": {
+    "hits": 0,
+    "total": 12,
+    "recall": 0.0
+  },
+  "per_query": [
+    {
+      "query": "session token refresh race condition on logout",
+      "kind": "lexical",
+      "target_topic": "auth",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "OAuth state parameter dropped CSRF",
+      "kind": "lexical",
+      "target_topic": "auth",
+      "topics_at_k": [
+        "auth"
+      ],
+      "hit": true
+    },
+    {
+      "query": "JWT signature JWKS cache rotation stale",
+      "kind": "lexical",
+      "target_topic": "auth",
+      "topics_at_k": [
+        "auth"
+      ],
+      "hit": true
+    },
+    {
+      "query": "database connection pool exhausted traffic spike",
+      "kind": "lexical",
+      "target_topic": "timeouts",
+      "topics_at_k": [
+        "timeouts"
+      ],
+      "hit": true
+    },
+    {
+      "query": "http client read timeout slow upstream hanging",
+      "kind": "lexical",
+      "target_topic": "timeouts",
+      "topics_at_k": [
+        "timeouts"
+      ],
+      "hit": true
+    },
+    {
+      "query": "cron job overran window overlapping",
+      "kind": "lexical",
+      "target_topic": "timeouts",
+      "topics_at_k": [
+        "timeouts"
+      ],
+      "hit": true
+    },
+    {
+      "query": "alembic downgrade column still being read",
+      "kind": "lexical",
+      "target_topic": "migrations",
+      "topics_at_k": [
+        "migrations"
+      ],
+      "hit": true
+    },
+    {
+      "query": "online schema foreign key rebuild missing",
+      "kind": "lexical",
+      "target_topic": "migrations",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "double booking reservation TOCTOU uniqueness",
+      "kind": "lexical",
+      "target_topic": "concurrency",
+      "topics_at_k": [
+        "concurrency"
+      ],
+      "hit": true
+    },
+    {
+      "query": "idempotency key replayed POST retry",
+      "kind": "lexical",
+      "target_topic": "concurrency",
+      "topics_at_k": [
+        "concurrency"
+      ],
+      "hit": true
+    },
+    {
+      "query": "form submitted twice enter key debounce",
+      "kind": "lexical",
+      "target_topic": "ui",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "optimistic update stale value server rejection",
+      "kind": "lexical",
+      "target_topic": "ui",
+      "topics_at_k": [
+        "ui"
+      ],
+      "hit": true
+    },
+    {
+      "query": "how a signed-off account kept making API calls",
+      "kind": "paraphrased",
+      "target_topic": "auth",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "cross-site forgery through the single-sign-on flow",
+      "kind": "paraphrased",
+      "target_topic": "auth",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "verifier trusted credentials that should have been rotated out",
+      "kind": "paraphrased",
+      "target_topic": "auth",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "the server stopped accepting work after a sudden surge",
+      "kind": "paraphrased",
+      "target_topic": "timeouts",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "slow remote responses tied up all worker handlers",
+      "kind": "paraphrased",
+      "target_topic": "timeouts",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "scheduled task collided with its own next invocation",
+      "kind": "paraphrased",
+      "target_topic": "timeouts",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "a schema rollback broke serving traffic for ten minutes",
+      "kind": "paraphrased",
+      "target_topic": "migrations",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "child row removal silently stopped propagating",
+      "kind": "paraphrased",
+      "target_topic": "migrations",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "two near-simultaneous bookings both succeeded",
+      "kind": "paraphrased",
+      "target_topic": "concurrency",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "duplicate protection expired between client attempts",
+      "kind": "paraphrased",
+      "target_topic": "concurrency",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "save handler ran on both click and keypress for one submit",
+      "kind": "paraphrased",
+      "target_topic": "ui",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "count display kept the pre-save value after a backend refusal",
+      "kind": "paraphrased",
+      "target_topic": "ui",
+      "topics_at_k": [],
+      "hit": false
+    }
+  ]
+}
