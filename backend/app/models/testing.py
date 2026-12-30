@@ -13,6 +13,7 @@ from app.db import Base
 
 
 class TestRun(Base):
+    __test__ = False  # noqa: this is an ORM model, not a pytest test class
     __tablename__ = "test_runs"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -42,6 +43,7 @@ class TestRun(Base):
 
 
 class TestResult(Base):
+    __test__ = False  # noqa: this is an ORM model, not a pytest test class
     __tablename__ = "test_results"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
