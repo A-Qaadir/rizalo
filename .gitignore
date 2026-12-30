@@ -1,0 +1,59 @@
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# --- Secrets / env ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+venv/
+env/
+
+# --- Node / frontend ---
+node_modules/
+.next/
+out/
+dist/
+build/
+.pnpm-store/
+.turbo/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# --- Infra / build ---
+*.log
+logs/
+tmp/
+.tmp/
+
+# --- Data / artifacts ---
+research/results/raw/
+research/datasets/downloaded/
+*.sqlite
+*.db
+
+# --- Sandboxes (never committed) ---
+sandbox-workspaces/
