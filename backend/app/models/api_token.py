@@ -31,3 +31,9 @@ class ApiToken(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # NULL means "never expires". Set via TokenService.mint(ttl_days=…).
+    # Tokens minted before migration 0010 have NULL here and keep the
+    # pre-0010 immortal behaviour.
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )

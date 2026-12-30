@@ -6,6 +6,12 @@ Links at the bottom of each release jump to the merged PR or ADR where the decis
 
 ## [Unreleased]
 
+### Added
+- **Token expiry** ([#26](https://github.com/A-Qaadir/rizalo/pull/26), Phase 9a). Optional `ttl_days` at mint time (1..365); `verify()` raises `ExpiredToken` for a stale token so the HTTP surface returns `401 token expired` — distinct from `invalid`/`revoked` so a client can offer "rotate" instead of a generic auth error. Pre-0010 tokens keep working (NULL `expires_at` = immortal, back-compat preserved). Partial index on `expires_at IS NOT NULL` so "which tokens expire soon" stays cheap. See the updated [ADR-0009](docs/architecture-decisions/ADR-0009-bearer-token-auth.md).
+
+### Removed from the 0.1.0 "known limitations" list
+- "Tokens don't expire automatically — revocation is the only control" is no longer true as of this release. Operators can now opt in with `ttl_days` and rotate on a schedule.
+
 ## [0.1.0] — 2026-12-31
 
 First tagged release. Multi-tenant FastAPI backend with repository registration, OTLP span ingestion, in-process repair arena, release guardian, lexical-FTS memory retrieval, bearer-token auth, per-tenant rate limiting, Prometheus metrics, and a production-shaped container image. This is a **foundation**, not a finished product — the surface it exposes is small, documented, and intentionally gated.

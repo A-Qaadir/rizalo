@@ -25,6 +25,7 @@ Backend-issued bearer tokens, prefixed `rzlo_` and followed by 32 hex characters
 - **Scope:** each token belongs to exactly one tenant. The tenant id is stored on the row and returned by `verify()`; the request pipeline uses it to populate `Principal.tenant_id`, which every tenanted query filters on.
 - **Transport:** `Authorization: Bearer rzlo_<hex>`. The `X-Dev-Tenant` fallback remains but `app/tenancy.py::get_principal` rejects it unless `settings.environment == "local"`.
 - **Lifecycle:** mint / list-for-tenant / revoke. Revoke is a hard delete — revoked tokens stop working on the next request, not "soon".
+- **Expiry (added Phase 9a):** optional `ttl_days` at mint time (1..365). NULL `expires_at` preserves the pre-0010 behaviour for existing tokens. `verify()` raises a distinct `ExpiredToken` so the surface returns `401 token expired` — a client can offer "rotate" instead of a generic auth error. Revoke beats expiry: a revoked-and-expired token raises `RevokedToken`, not `ExpiredToken`.
 
 ## Consequences
 
@@ -36,7 +37,7 @@ Backend-issued bearer tokens, prefixed `rzlo_` and followed by 32 hex characters
 
 **Negative**
 - No per-user audit trail yet — tokens are tenant-scoped, not user-scoped. OIDC/SSO (planned post-v0.1) adds the per-user layer.
-- Tokens don't expire automatically. An operational control (revoke on rotation schedule) carries the load until expiry is added.
+- Tokens that opt OUT of expiry (no `ttl_days` at mint) are still immortal until revoked — the back-compat default. A future ADR may make a non-null TTL mandatory once we have per-user tokens; right now a non-null default would break automation that mints service tokens without being ready to rotate them.
 - The `rzlo_` prefix means a leaked token is easy for a scanner to catch — good for incident response, but also a signpost for attackers crawling GitHub. `backend/scripts/security_sweep.py` scans for this pattern (ADR-0012).
 
 ## Rejected alternatives

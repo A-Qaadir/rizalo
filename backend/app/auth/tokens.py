@@ -17,7 +17,7 @@ import hashlib
 import hmac
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import select
@@ -37,6 +37,7 @@ class MintedToken:
     tenant_id: UUID
     name: str
     raw_token: str
+    expires_at: datetime | None
 
 
 class TokenError(Exception):
@@ -49,6 +50,18 @@ class InvalidToken(TokenError):
 
 class RevokedToken(TokenError):
     pass
+
+
+class ExpiredToken(TokenError):
+    """The token's expires_at is in the past. Distinct from invalid
+    so the caller can surface a helpful 'please rotate' message
+    instead of a generic 'bad credentials'."""
+
+
+# Longest TTL we'll mint. 365 days matches the industry convention
+# for rotating long-lived service credentials once a year. Shorter
+# is fine; anything longer must be re-minted explicitly.
+MAX_TTL_DAYS = 365
 
 
 def _hash(raw: str) -> str:
@@ -65,27 +78,44 @@ class TokenService:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def mint(self, *, tenant_id: UUID, name: str) -> MintedToken:
+    def mint(
+        self, *, tenant_id: UUID, name: str, ttl_days: int | None = None,
+    ) -> MintedToken:
         if not name or len(name) > 128:
             raise ValueError("token name must be 1-128 chars")
+        expires_at: datetime | None = None
+        if ttl_days is not None:
+            if ttl_days < 1 or ttl_days > MAX_TTL_DAYS:
+                raise ValueError(f"ttl_days must be 1..{MAX_TTL_DAYS}")
+            expires_at = datetime.now(timezone.utc) + timedelta(days=ttl_days)
         raw = _generate_raw()
         row = ApiToken(
             tenant_id=tenant_id,
             name=name,
             token_hash=_hash(raw),
+            expires_at=expires_at,
         )
         self._session.add(row)
         self._session.commit()
         self._session.refresh(row)
         return MintedToken(
-            id=row.id, tenant_id=tenant_id, name=name, raw_token=raw
+            id=row.id, tenant_id=tenant_id, name=name,
+            raw_token=raw, expires_at=row.expires_at,
         )
 
     def verify(self, raw: str) -> ApiToken:
-        """Return the owning row on success. Raises on invalid/revoked.
-        Uses hmac.compare_digest to resist timing analysis on the hash
-        comparison; the DB lookup itself is indexed so the timing signal
-        there is dominated by the hash comparison anyway."""
+        """Return the owning row on success. Raises on invalid/revoked
+        /expired. Uses hmac.compare_digest to resist timing analysis
+        on the hash comparison; the DB lookup itself is indexed so the
+        timing signal there is dominated by the hash comparison anyway.
+
+        Ordering of the checks matters:
+          revoked  → RevokedToken  (a revoked token stays revoked
+                                    even after it expires)
+          expired  → ExpiredToken  (surfaced distinctly so a client
+                                    can offer "rotate" instead of
+                                    "contact admin")
+        """
         if not raw or not raw.startswith(_TOKEN_PREFIX):
             raise InvalidToken("malformed token")
         candidate_hash = _hash(raw)
@@ -101,6 +131,8 @@ class TokenService:
             raise InvalidToken("hash mismatch")
         if row.revoked_at is not None:
             raise RevokedToken("token revoked")
+        if row.expires_at is not None and row.expires_at <= datetime.now(timezone.utc):
+            raise ExpiredToken("token expired")
         row.last_used_at = datetime.now(timezone.utc)
         self._session.commit()
         return row

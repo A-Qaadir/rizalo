@@ -14,7 +14,7 @@ from uuid import UUID
 from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app.auth.tokens import InvalidToken, RevokedToken, TokenService
+from app.auth.tokens import ExpiredToken, InvalidToken, RevokedToken, TokenService
 from app.config import get_settings
 from app.db import get_session
 
@@ -54,6 +54,12 @@ def get_principal(
             row = TokenService(session).verify(raw)
         except RevokedToken:
             raise HTTPException(status_code=401, detail="token revoked")
+        except ExpiredToken:
+            # Distinct message (not "invalid") so a well-behaved client
+            # can surface a "please rotate" prompt instead of a generic
+            # auth failure. The distinction is safe to leak: an attacker
+            # with a valid-but-expired token already knew it was valid.
+            raise HTTPException(status_code=401, detail="token expired")
         except InvalidToken:
             raise HTTPException(status_code=401, detail="invalid token")
         return Principal(
