@@ -7,9 +7,10 @@ The runner writes the JUnit XML to /tmp (the sandbox's tmpfs) and
 
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import structlog
 from sqlalchemy.orm import Session
@@ -22,11 +23,25 @@ from app.testing.junit import ParsedTestSuite, parse_junit_xml
 
 logger = structlog.get_logger(__name__)
 
-# Marker lines emitted by the shell wrapper so we can separate the
-# JUnit XML from pytest's own stdout (which pytest can't be told to
-# suppress entirely without hiding errors we may need).
-_XML_START = "---RIZALO-JUNIT-XML-START---"
-_XML_END = "---RIZALO-JUNIT-XML-END---"
+# test_path is interpolated into `sh -c`; keep the charset narrow so a
+# caller can never smuggle shell metacharacters through. Covers paths,
+# globs with a single `*`, and parent segments. Everything else is refused.
+_TEST_PATH_RE = re.compile(r"^[A-Za-z0-9_./*-]+$")
+
+
+class InvalidTestPath(ValueError):
+    """Raised when `test_path` contains characters that would be unsafe
+    to interpolate into a shell command."""
+
+
+def _validate_test_path(test_path: str) -> str:
+    if not test_path or not _TEST_PATH_RE.match(test_path):
+        raise InvalidTestPath(
+            f"test_path {test_path!r} has characters outside [A-Za-z0-9_./*-]"
+        )
+    if ".." in test_path.split("/"):
+        raise InvalidTestPath("test_path must not contain parent-dir segments")
+    return test_path
 
 
 class TestRunService:
@@ -46,9 +61,15 @@ class TestRunService:
         test_path: str = "tests",
         walltime_seconds: int = 60,
     ) -> UUID:
+        test_path = _validate_test_path(test_path)
         self._sandbox.ensure_runner_image()
 
         xml_tmp = "/tmp/junit.xml"
+        # Per-run markers so a payload that happens to print the literal
+        # marker can't corrupt our XML extraction.
+        marker_nonce = uuid4().hex
+        xml_start = f"---RIZALO-JUNIT-XML-START-{marker_nonce}---"
+        xml_end = f"---RIZALO-JUNIT-XML-END-{marker_nonce}---"
         shell = (
             # pip isn't available in the alpine runner and we don't want
             # network anyway; rely on whatever is already on PYTHONPATH /
@@ -56,7 +77,7 @@ class TestRunService:
             f"cd /workspace && "
             f"python -m pytest --junitxml={xml_tmp} --tb=short {test_path}; "
             f"rc=$?; "
-            f'echo "{_XML_START}"; cat {xml_tmp} 2>/dev/null || true; echo "{_XML_END}"; '
+            f'echo "{xml_start}"; cat {xml_tmp} 2>/dev/null || true; echo "{xml_end}"; '
             f"exit $rc"
         )
         spec = SandboxSpec(
@@ -88,7 +109,7 @@ class TestRunService:
             logger.error("test_run_sandbox_error", error=str(exc))
             return run.id
 
-        xml = _extract_xml(result.stdout)
+        xml = _extract_xml(result.stdout, xml_start, xml_end)
         suite: ParsedTestSuite | None = None
         if xml:
             try:
@@ -145,9 +166,9 @@ class TestRunService:
         return run.id
 
 
-def _extract_xml(stdout: str) -> str | None:
-    s = stdout.find(_XML_START)
-    e = stdout.find(_XML_END)
+def _extract_xml(stdout: str, start: str, end: str) -> str | None:
+    s = stdout.find(start)
+    e = stdout.find(end)
     if s == -1 or e == -1 or e <= s:
         return None
-    return stdout[s + len(_XML_START) : e].strip() or None
+    return stdout[s + len(start) : e].strip() or None
