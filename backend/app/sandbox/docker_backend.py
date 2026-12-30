@@ -41,10 +41,12 @@ from app.sandbox.base import (
 
 logger = structlog.get_logger(__name__)
 
-RUNNER_IMAGE = "rizalo/runner:py312"
+RUNNER_IMAGE = "rizalo/runner:py312-pytest1"
 
 _DOCKERFILE = """
 FROM python:3.12-alpine
+# pytest is installed BUILD-TIME so the sandbox can run tests without network.
+RUN pip install --no-cache-dir pytest==8.4.1
 RUN addgroup -g 65534 -S nogroup || true \\
  && adduser -D -H -u 65534 -G nogroup -s /sbin/nologin nobody || true
 WORKDIR /workspace
