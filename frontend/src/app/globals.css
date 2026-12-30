@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/* ───────────────────────────────────────────────────────────
+   RIZALO design tokens — dark-first.
+   Light mode is derived; neither is rendered by `prefers-color-scheme`
+   alone — the <html data-theme="…"> attribute wins.
+   ─────────────────────────────────────────────────────────── */
+
+:root {
+  --rz-bg:            #0a0b0e;
+  --rz-surface:       #111317;
+  --rz-surface-2:     #171a1f;
+  --rz-surface-3:     #1d2128;
+  --rz-border:        rgba(255, 255, 255, 0.08);
+  --rz-border-strong: rgba(255, 255, 255, 0.14);
+  --rz-fg:            #e6e7eb;
+  --rz-fg-muted:      #8a8f99;
+  --rz-fg-subtle:     #5a6070;
+
+  --rz-accent:        #22d3ee;         /* cyan-400 — evidence */
+  --rz-accent-weak:   rgba(34, 211, 238, 0.12);
+  --rz-good:          #4ade80;
+  --rz-warn:          #fbbf24;
+  --rz-bad:           #f87171;
+  --rz-info:          #93c5fd;
+
+  --rz-radius:        10px;
+  --rz-radius-sm:     6px;
+  --rz-radius-lg:     14px;
+
+  --rz-ring:          0 0 0 2px rgba(34, 211, 238, 0.45);
+
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --rz-bg:            #f7f8fa;
+  --rz-surface:       #ffffff;
+  --rz-surface-2:     #f1f3f6;
+  --rz-surface-3:     #e6e9ee;
+  --rz-border:        rgba(10, 11, 14, 0.08);
+  --rz-border-strong: rgba(10, 11, 14, 0.14);
+  --rz-fg:            #0a0b0e;
+  --rz-fg-muted:      #4d5566;
+  --rz-fg-subtle:     #7a8192;
+
+  --rz-accent:        #0891b2;
+  --rz-accent-weak:   rgba(8, 145, 178, 0.1);
+
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background:      var(--rz-bg);
+  --color-foreground:      var(--rz-fg);
+  --color-surface:         var(--rz-surface);
+  --color-surface-2:       var(--rz-surface-2);
+  --color-surface-3:       var(--rz-surface-3);
+  --color-border:          var(--rz-border);
+  --color-border-strong:   var(--rz-border-strong);
+  --color-muted:           var(--rz-fg-muted);
+  --color-subtle:          var(--rz-fg-subtle);
+  --color-accent:          var(--rz-accent);
+  --color-accent-weak:     var(--rz-accent-weak);
+  --color-good:            var(--rz-good);
+  --color-warn:            var(--rz-warn);
+  --color-bad:             var(--rz-bad);
+  --color-info:            var(--rz-info);
+  --font-sans:             var(--font-geist-sans);
+  --font-mono:             var(--font-geist-mono);
+  --radius-sm:             var(--rz-radius-sm);
+  --radius-md:             var(--rz-radius);
+  --radius-lg:             var(--rz-radius-lg);
+}
+
+html, body {
+  background: var(--rz-bg);
+  color: var(--rz-fg);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+*:focus-visible {
+  outline: none;
+  box-shadow: var(--rz-ring);
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--rz-accent-weak);
+  color: var(--rz-fg);
+}
+
+/* subtle grid texture — one place only */
+.rz-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+}

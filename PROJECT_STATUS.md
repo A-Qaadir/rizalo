@@ -3,9 +3,9 @@
 Living document. Update whenever a task transitions state. Dates are ISO (YYYY-MM-DD).
 
 **Last updated:** 2026-12-30
-**Current phase:** Phase 1 — Research and specification
-**Current milestone:** M1.1–M1.3, M1.6 drafts complete; M1.4 (literature review) next session.
-**Next gate:** Phase 2 architecture review (user approval required before Phase 5 implementation)
+**Current phase:** Phase 3 — Design system + frontend foundation
+**Current milestone:** M3.1–M3.5 initial draft shipped; backend wiring awaits Phase 4.
+**Next gate:** Phase 4 (backend foundation) begins next session; Docker Desktop install is the one hard prerequisite.
 
 ---
 
