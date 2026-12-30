@@ -1,0 +1,12 @@
+# Shell scripts MUST keep LF line endings even on Windows checkouts;
+# a CRLF entrypoint.sh fails inside a Linux container with
+#   "/usr/local/bin/entrypoint.sh: not found"
+# because the shebang resolves to "/bin/sh\r".
+*.sh text eol=lf
+
+# Dockerfiles, YAML, and Python are safe either way, but LF is the
+# single source of truth so container builds are reproducible.
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.py text eol=lf
