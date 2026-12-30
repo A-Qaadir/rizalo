@@ -2,10 +2,36 @@
 
 Living document. Update whenever a task transitions state. Dates are ISO (YYYY-MM-DD).
 
-**Last updated:** 2026-12-30
-**Current phase:** Phase 4 — Backend foundation
-**Current milestone:** API skeleton + /healthz + /readyz verified against real Postgres & Redis; identity baseline migrated. PR #4 open.
-**Next gate:** Phase 5 (first end-to-end vertical slice) once PR #4 lands.
+**Last updated:** 2026-12-31
+**Current phase:** Phase 8 — Hardening and release — **COMPLETE**
+**Current milestone:** **RIZALO v0.1.0 tagged and released.** 202 tests passing, 0 security sweep findings, CI gating every push, published container image at `ghcr.io/A-Qaadir/rizalo/backend:0.1.0`.
+**Next gate:** Phase 9 planning — frontend wire-up, dependency CVE scanning in CI, image signing, k8s manifests, OIDC. See the planning gaps below before scoping.
+
+## v0.1.0 at a glance
+
+| | |
+|---|---|
+| Phases completed | 0 → 8c |
+| Merged PRs (Phase 7–8) | 9 (#17 → #25) |
+| Backend tests | 202 passing, 2 skipped |
+| Security sweep findings | 0 |
+| ADRs | 12 (indexed in `docs/architecture-decisions/README.md`) |
+| CI jobs | lint, security-sweep, backend-tests (real Postgres+Redis), docker-build |
+| Release surface | `ghcr.io/A-Qaadir/rizalo/backend:<version>` on `v*` tag push |
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the full 0.1.0 release notes.
+
+## Phase 9 scoping gaps (NOT in 0.1.0)
+
+Explicitly deferred so 0.1.0 shipped honest:
+
+- **Frontend wire-up.** Scaffold exists; nothing is connected to the API yet.
+- **OIDC / SSO.** Bearer tokens are tenant-scoped, not user-scoped.
+- **Token expiry.** Revocation is the only control; tokens are immortal otherwise.
+- **`pip-audit` in CI.** Manual runs only.
+- **Image signing (cosign) + image digest pinning** in Dockerfile FROM lines.
+- **k8s manifests.** Compose is the Phase 8 reference target.
+- **Vector search.** Measured baseline + trigger live ([ADR-0008](docs/architecture-decisions/ADR-0008-memory-retrieval-fts-vs-vector.md)); adoption is data-driven.
 
 ---
 
