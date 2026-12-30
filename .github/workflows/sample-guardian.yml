@@ -1,0 +1,43 @@
+name: Sample — Release Guardian
+
+# This is a SAMPLE workflow showing how a downstream repo would wire
+# the rizalo-guardian action into its merge-gate pipeline. It is NOT
+# wired to PRs on this repo (the trigger is disabled with workflow_call
+# only) because RIZALO itself has no deployed backend to call yet.
+
+on:
+  workflow_call:
+    inputs:
+      rizalo-url:
+        required: true
+        type: string
+      rizalo-tenant:
+        required: true
+        type: string
+      repository-id:
+        required: true
+        type: string
+      arena-run-id:
+        required: true
+        type: string
+
+jobs:
+  guardian:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run RIZALO Release Guardian
+        id: guard
+        uses: ./.github/actions/rizalo-guardian
+        with:
+          rizalo-url: ${{ inputs.rizalo-url }}
+          rizalo-tenant: ${{ inputs.rizalo-tenant }}
+          repository-id: ${{ inputs.repository-id }}
+          arena-run-id: ${{ inputs.arena-run-id }}
+          fail-on: block
+
+      - name: Show decision outputs
+        run: |
+          echo "decision=${{ steps.guard.outputs.decision }}"
+          echo "risk-score=${{ steps.guard.outputs.risk-score }}"

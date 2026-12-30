@@ -1,0 +1,67 @@
+name: RIZALO Release Guardian
+description: >-
+  Ask a RIZALO backend to decide block / warn / pass for the current
+  release candidate, based on the Repair Arena winner and the Risk
+  Radar signals. Posts the decision as a job summary and sets outputs
+  the calling workflow can gate merges on.
+
+inputs:
+  rizalo-url:
+    description: Base URL of the RIZALO backend (e.g. https://rizalo.example.com).
+    required: true
+  rizalo-tenant:
+    description: >-
+      Tenant id for the X-Dev-Tenant header (dev auth). In production
+      replace with a real token header via a separate action option.
+    required: true
+  repository-id:
+    description: UUID of the repository registered in RIZALO.
+    required: true
+  arena-run-id:
+    description: UUID of the ArenaRun that verified this release candidate.
+    required: true
+  release-ref:
+    description: Release ref being guarded (e.g. refs/heads/main or a tag).
+    required: false
+    default: ${{ github.ref }}
+  commit-sha:
+    description: Commit SHA being guarded.
+    required: false
+    default: ${{ github.sha }}
+  fail-on:
+    description: >-
+      block (default): fail the job only on decision=block.
+      warn: fail on block OR warn.
+      never: never fail, always set outputs.
+    required: false
+    default: block
+
+outputs:
+  decision:
+    description: block | warn | pass
+    value: ${{ steps.guardian.outputs.decision }}
+  risk-score:
+    description: Risk Radar composite score (0-100), or empty if the Radar abstained.
+    value: ${{ steps.guardian.outputs.risk-score }}
+  rationale:
+    description: Plain-English decision rationale.
+    value: ${{ steps.guardian.outputs.rationale }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve guardian decision
+      id: guardian
+      shell: bash
+      run: |
+        python "${{ github.action_path }}/entrypoint.py"
+      env:
+        RIZALO_URL: ${{ inputs.rizalo-url }}
+        RIZALO_TENANT: ${{ inputs.rizalo-tenant }}
+        RIZALO_REPOSITORY_ID: ${{ inputs.repository-id }}
+        RIZALO_ARENA_RUN_ID: ${{ inputs.arena-run-id }}
+        RIZALO_RELEASE_REF: ${{ inputs.release-ref }}
+        RIZALO_COMMIT_SHA: ${{ inputs.commit-sha }}
+        RIZALO_FAIL_ON: ${{ inputs.fail-on }}
+        GITHUB_OUTPUT: ${{ env.GITHUB_OUTPUT }}
+        GITHUB_STEP_SUMMARY: ${{ env.GITHUB_STEP_SUMMARY }}
