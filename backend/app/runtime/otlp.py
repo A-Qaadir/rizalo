@@ -55,11 +55,15 @@ class ParsedSpan:
     events: list[dict[str, Any]] = field(default_factory=list)
 
 
-def parse_otlp_traces(payload: dict[str, Any]) -> list[ParsedSpan]:
+def parse_otlp_traces(
+    payload: dict[str, Any], *, max_spans: int | None = None
+) -> list[ParsedSpan]:
     """Flatten an OTLP/JSON TracesData payload into a list of ParsedSpan.
 
     Tolerates both ``resourceSpans`` (camelCase, the standard) and the
-    lowercase variants some SDKs emit.
+    lowercase variants some SDKs emit. If ``max_spans`` is given, raises
+    OtlpParseError as soon as the running count exceeds it \u2014 we never
+    materialise a span list larger than the batch cap.
     """
     if not isinstance(payload, dict):
         raise OtlpParseError("OTLP payload must be a JSON object")
@@ -86,6 +90,10 @@ def parse_otlp_traces(payload: dict[str, Any]) -> list[ParsedSpan]:
             if not isinstance(spans, list):
                 raise OtlpParseError("spans must be an array")
             for s in spans:
+                if max_spans is not None and len(out) >= max_spans:
+                    raise OtlpParseError(
+                        f"batch exceeds {max_spans} spans; split into smaller batches"
+                    )
                 out.append(_parse_span(s, resource=resource, service_name=service_name))
     return out
 
@@ -117,6 +125,12 @@ def _parse_span(s: Any, *, resource: dict[str, Any], service_name: str | None) -
         end = int(s.get("endTimeUnixNano") or s.get("end_time_unix_nano") or 0)
     except (TypeError, ValueError) as exc:
         raise OtlpParseError("span timestamps must be integers") from exc
+    if start < 0 or end < 0:
+        raise OtlpParseError("span timestamps must be non-negative")
+    if end < start:
+        raise OtlpParseError(
+            f"span end ({end}) must be >= start ({start})"
+        )
 
     attributes = _attrs_to_dict(s.get("attributes") or [])
     events = _parse_events(s.get("events") or [])

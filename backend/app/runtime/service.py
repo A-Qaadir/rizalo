@@ -100,6 +100,7 @@ class SpanIngestService:
         *,
         repository: Repository,
         spans: list[ParsedSpan],
+        mark_key_used: RuntimeIngestKey | None = None,
     ) -> int:
         if len(spans) > self.MAX_SPANS_PER_BATCH:
             raise ValueError(
@@ -125,6 +126,10 @@ class SpanIngestService:
                     events=s.events,
                 )
             )
+        # Fold the key's last_used_at into the SAME transaction so a busy
+        # ingestor incurs one commit per batch, not two.
+        if mark_key_used is not None:
+            mark_key_used.last_used_at = datetime.now(timezone.utc)
         self._session.commit()
         logger.info(
             "spans_ingested",

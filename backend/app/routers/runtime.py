@@ -172,9 +172,27 @@ async def ingest_otlp_traces(
     if repo is None:
         raise HTTPException(status_code=401, detail="invalid ingest key")
 
-    body = await request.body()
-    if len(body) > _MAX_OTLP_BYTES:
-        raise HTTPException(status_code=413, detail="payload too large")
+    # Reject on Content-Length first, so a hostile client can't make the
+    # worker allocate 2 GB before we say 413. For chunked requests
+    # (no Content-Length) stream and short-circuit as soon as the running
+    # byte count passes the cap.
+    declared = request.headers.get("content-length")
+    if declared is not None:
+        try:
+            if int(declared) > _MAX_OTLP_BYTES:
+                raise HTTPException(status_code=413, detail="payload too large")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="invalid content-length") from exc
+        body = await request.body()
+    else:
+        chunks: list[bytes] = []
+        total = 0
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > _MAX_OTLP_BYTES:
+                raise HTTPException(status_code=413, detail="payload too large")
+            chunks.append(chunk)
+        body = b"".join(chunks)
 
     import json
     try:
@@ -183,16 +201,19 @@ async def ingest_otlp_traces(
         raise HTTPException(status_code=400, detail=f"invalid json: {exc}") from exc
 
     try:
-        spans = parse_otlp_traces(payload)
+        spans = parse_otlp_traces(
+            payload, max_spans=SpanIngestService.MAX_SPANS_PER_BATCH
+        )
     except OtlpParseError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     try:
-        count = SpanIngestService(session).ingest(repository=repo, spans=spans)
+        count = SpanIngestService(session).ingest(
+            repository=repo, spans=spans, mark_key_used=key
+        )
     except ValueError as exc:
         raise HTTPException(status_code=413, detail=str(exc)) from exc
 
-    keys.touch(key)
     return OtlpIngestResponse(accepted=count)
 
 

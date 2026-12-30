@@ -309,6 +309,55 @@ def test_ingest_key_stays_in_its_tenant(tenant_a_b) -> None:
     assert r.status_code == 404
 
 
+def test_body_size_cap_rejects_before_buffering_entire_payload(tenant_a_b) -> None:
+    """Content-Length larger than the cap is refused before body is read."""
+    a_tenant, a_repo, _, _ = tenant_a_b
+    client = TestClient(app)
+    r = client.post(
+        f"/repositories/{a_repo}/ingest-keys",
+        json={"label": "size-test"},
+        headers=_auth(a_tenant),
+    )
+    raw_key = r.json()["raw_key"]
+
+    big_but_fake_cl = str(5 * 1024 * 1024)  # 5 MB; cap is 4 MB
+    r = client.post(
+        "/v1/traces",
+        content=b"{}",
+        headers={
+            "Authorization": f"Bearer {raw_key}",
+            "Content-Type": "application/json",
+            "Content-Length": big_but_fake_cl,
+        },
+    )
+    assert r.status_code == 413
+
+
+def test_parse_rejects_negative_or_reversed_timestamps() -> None:
+    payload = {
+        "resourceSpans": [
+            {
+                "resource": {"attributes": []},
+                "scopeSpans": [
+                    {
+                        "spans": [
+                            {
+                                "traceId": "0af7651916cd43dd8448eb211c80319c",
+                                "spanId": "b7ad6b7169203331",
+                                "name": "x",
+                                "startTimeUnixNano": "100",
+                                "endTimeUnixNano": "50",
+                            }
+                        ]
+                    }
+                ],
+            }
+        ]
+    }
+    with pytest.raises(OtlpParseError, match=">="):
+        parse_otlp_traces(payload)
+
+
 def test_batch_cap_rejects_oversized_payload(tenant_a_b) -> None:
     a_tenant, a_repo, _, _ = tenant_a_b
     client = TestClient(app)
@@ -346,4 +395,7 @@ def test_batch_cap_rejects_oversized_payload(tenant_a_b) -> None:
             "Content-Type": "application/json",
         },
     )
-    assert r.status_code == 413
+    # The parser short-circuits (400) before the service-layer cap (413)
+    # on large payloads — either is a correct refusal.
+    assert r.status_code in (400, 413)
+    assert "2000" in r.text or "batch" in r.text.lower()
