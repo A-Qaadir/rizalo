@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+/* ───────────────────────────────────────────────────────────
+   RIZALO design tokens — "Engineering console" aesthetic.
+
+   Warm-dark base (not pure black, not slate blue — a neutral
+   near-black with a touch of warmth), one phosphor accent,
+   two typefaces (geometric sans + grotesque mono for anything
+   code-shaped: sha, paths, levels, correlation ids).
+
+   data-theme="dark" default; light variant derived.
+   ─────────────────────────────────────────────────────────── */
+
+:root {
+  /* surface */
+  --rz-bg:            #0a0b0d;
+  --rz-bg-raised:     #0e1013;
+  --rz-surface:       #121418;
+  --rz-surface-2:     #181b20;
+  --rz-surface-3:     #1f232a;
+  --rz-rail:          #090a0c;             /* status-rail background */
+
+  /* borders: hairline-thin via rgba, never flat gray */
+  --rz-border:        rgba(255, 255, 255, 0.06);
+  --rz-border-strong: rgba(255, 255, 255, 0.11);
+  --rz-border-accent: rgba(180, 255, 57, 0.28);
+
+  /* text */
+  --rz-fg:            #eef0ee;
+  --rz-fg-dim:        #c8ccc7;
+  --rz-fg-muted:      #7c8178;
+  --rz-fg-subtle:     #4d5349;
+
+  /* phosphor accent — single, confident, unusual */
+  --rz-accent:        #b4ff39;             /* phosphor lime */
+  --rz-accent-ink:    #0a1300;             /* text on accent */
+  --rz-accent-weak:   rgba(180, 255, 57, 0.08);
+  --rz-accent-glow:   rgba(180, 255, 57, 0.18);
+
+  /* status palette — desaturated so the accent stays loud */
+  --rz-good:          #86d873;
+  --rz-warn:          #e2b457;
+  --rz-bad:           #e07b7b;
+  --rz-info:          #93b0c7;
+
+  /* geometry */
+  --rz-radius:        6px;
+  --rz-radius-sm:     3px;
+  --rz-radius-lg:     10px;
+
+  --rz-ring:          0 0 0 1px var(--rz-accent), 0 0 0 4px var(--rz-accent-weak);
+
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --rz-bg:            #f6f6f3;
+  --rz-bg-raised:     #fafaf7;
+  --rz-surface:       #ffffff;
+  --rz-surface-2:     #eeeeea;
+  --rz-surface-3:     #e3e4df;
+  --rz-rail:          #eceae3;
+  --rz-border:        rgba(10, 11, 13, 0.08);
+  --rz-border-strong: rgba(10, 11, 13, 0.14);
+  --rz-border-accent: rgba(90, 148, 0, 0.35);
+  --rz-fg:            #0a0b0d;
+  --rz-fg-dim:        #2b2d30;
+  --rz-fg-muted:      #5a5f55;
+  --rz-fg-subtle:     #8b9183;
+  --rz-accent:        #4b8d00;
+  --rz-accent-ink:    #f6f6f3;
+  --rz-accent-weak:   rgba(75, 141, 0, 0.1);
+  --rz-accent-glow:   rgba(75, 141, 0, 0.18);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background:      var(--rz-bg);
+  --color-foreground:      var(--rz-fg);
+  --color-surface:         var(--rz-surface);
+  --color-surface-2:       var(--rz-surface-2);
+  --color-surface-3:       var(--rz-surface-3);
+  --color-border:          var(--rz-border);
+  --color-border-strong:   var(--rz-border-strong);
+  --color-muted:           var(--rz-fg-muted);
+  --color-subtle:          var(--rz-fg-subtle);
+  --color-accent:          var(--rz-accent);
+  --color-accent-weak:     var(--rz-accent-weak);
+  --color-good:            var(--rz-good);
+  --color-warn:            var(--rz-warn);
+  --color-bad:             var(--rz-bad);
+  --color-info:            var(--rz-info);
+  --font-sans:             var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono:             var(--font-jetbrains-mono), ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius-sm:             var(--rz-radius-sm);
+  --radius-md:             var(--rz-radius);
+  --radius-lg:             var(--rz-radius-lg);
+}
+
+html, body {
+  background: var(--rz-bg);
+  color: var(--rz-fg);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv11", "ss01", "ss03";
+}
+
+code, kbd, samp, pre, .rz-mono {
+  font-family: var(--font-jetbrains-mono), ui-monospace, Consolas, monospace;
+  font-feature-settings: "zero", "ss01";
+}
+
+*:focus-visible {
+  outline: none;
+  box-shadow: var(--rz-ring);
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--rz-accent);
+  color: var(--rz-accent-ink);
+}
+
+/* ─── Textures ─── */
+
+/* Fine measurement grid — used on auth + empty-state backgrounds */
+.rz-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Hairline inset border — crisper than a 1px border on dark */
+.rz-hairline {
+  box-shadow: inset 0 0 0 1px var(--rz-border);
+}
+.rz-hairline-strong {
+  box-shadow: inset 0 0 0 1px var(--rz-border-strong);
+}
+
+/* Soft phosphor glow — reserved for active / live / live-updating elements */
+.rz-glow {
+  box-shadow: 0 0 0 1px var(--rz-border-accent),
+              0 0 22px -6px var(--rz-accent-glow);
+}
+
+/* ─── Animations ─── */
+
+@keyframes rz-scan {
+  0%   { transform: translateX(-100%); opacity: 0; }
+  40%  { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+.rz-scan::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    var(--rz-accent-glow) 48%,
+    transparent 100%);
+  animation: rz-scan 2.4s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes rz-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(1);   }
+  50%      { opacity: 1;    transform: scale(1.1); }
+}
+.rz-dot-live {
+  position: relative;
+}
+.rz-dot-live::before {
+  content: "";
+  position: absolute; inset: -4px;
+  border-radius: 999px;
+  background: var(--rz-accent-glow);
+  animation: rz-pulse 2s ease-in-out infinite;
+  z-index: -1;
+}
+
+@keyframes rz-dots {
+  0%, 20%  { content: "·  "; }
+  40%      { content: "·· "; }
+  60%, 100%{ content: "···"; }
+}
+.rz-dots::after { content: "···"; animation: rz-dots 1.5s steps(3, end) infinite; }
+
+/* ─── Utility classes used by components ─── */
+
+.rz-tabular { font-variant-numeric: tabular-nums; }
