@@ -1,0 +1,205 @@
+{
+  "corpus_size": 17,
+  "query_count": 24,
+  "k": 5,
+  "lexical": {
+    "hits": 9,
+    "total": 12,
+    "recall": 0.75
+  },
+  "paraphrased": {
+    "hits": 1,
+    "total": 12,
+    "recall": 0.083
+  },
+  "per_query": [
+    {
+      "query": "session token refresh race condition on logout",
+      "kind": "lexical",
+      "target_topic": "auth",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "OAuth state parameter dropped CSRF",
+      "kind": "lexical",
+      "target_topic": "auth",
+      "topics_at_k": [
+        "auth"
+      ],
+      "hit": true
+    },
+    {
+      "query": "JWT signature JWKS cache rotation stale",
+      "kind": "lexical",
+      "target_topic": "auth",
+      "topics_at_k": [
+        "auth"
+      ],
+      "hit": true
+    },
+    {
+      "query": "database connection pool exhausted traffic spike",
+      "kind": "lexical",
+      "target_topic": "timeouts",
+      "topics_at_k": [
+        "timeouts"
+      ],
+      "hit": true
+    },
+    {
+      "query": "http client read timeout slow upstream hanging",
+      "kind": "lexical",
+      "target_topic": "timeouts",
+      "topics_at_k": [
+        "timeouts"
+      ],
+      "hit": true
+    },
+    {
+      "query": "cron job overran window overlapping",
+      "kind": "lexical",
+      "target_topic": "timeouts",
+      "topics_at_k": [
+        "timeouts"
+      ],
+      "hit": true
+    },
+    {
+      "query": "alembic downgrade column still being read",
+      "kind": "lexical",
+      "target_topic": "migrations",
+      "topics_at_k": [
+        "migrations"
+      ],
+      "hit": true
+    },
+    {
+      "query": "online schema foreign key rebuild missing",
+      "kind": "lexical",
+      "target_topic": "migrations",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "double booking reservation TOCTOU uniqueness",
+      "kind": "lexical",
+      "target_topic": "concurrency",
+      "topics_at_k": [
+        "concurrency"
+      ],
+      "hit": true
+    },
+    {
+      "query": "idempotency key replayed POST retry",
+      "kind": "lexical",
+      "target_topic": "concurrency",
+      "topics_at_k": [
+        "concurrency"
+      ],
+      "hit": true
+    },
+    {
+      "query": "form submitted twice enter key debounce",
+      "kind": "lexical",
+      "target_topic": "ui",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "optimistic update stale value server rejection",
+      "kind": "lexical",
+      "target_topic": "ui",
+      "topics_at_k": [
+        "ui"
+      ],
+      "hit": true
+    },
+    {
+      "query": "how a signed-off account kept making API calls",
+      "kind": "paraphrased",
+      "target_topic": "auth",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "cross-site forgery through the single-sign-on flow",
+      "kind": "paraphrased",
+      "target_topic": "auth",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "verifier trusted keys that should have been rotated out",
+      "kind": "paraphrased",
+      "target_topic": "auth",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "the server stopped accepting work after a sudden surge",
+      "kind": "paraphrased",
+      "target_topic": "timeouts",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "slow remote responses tied up all worker threads",
+      "kind": "paraphrased",
+      "target_topic": "timeouts",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "scheduled task collided with its own next run",
+      "kind": "paraphrased",
+      "target_topic": "timeouts",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "a schema rollback broke serving traffic for ten minutes",
+      "kind": "paraphrased",
+      "target_topic": "migrations",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "dependent delete cascade silently stopped working",
+      "kind": "paraphrased",
+      "target_topic": "migrations",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "two near-simultaneous reservations both succeeded",
+      "kind": "paraphrased",
+      "target_topic": "concurrency",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "duplicate protection expired between client attempts",
+      "kind": "paraphrased",
+      "target_topic": "concurrency",
+      "topics_at_k": [],
+      "hit": false
+    },
+    {
+      "query": "submit fired twice when the user hit enter",
+      "kind": "paraphrased",
+      "target_topic": "ui",
+      "topics_at_k": [
+        "ui"
+      ],
+      "hit": true
+    },
+    {
+      "query": "quantity field kept the wrong number after a failed save",
+      "kind": "paraphrased",
+      "target_topic": "ui",
+      "topics_at_k": [],
+      "hit": false
+    }
+  ]
+}
