@@ -84,7 +84,11 @@ class HeuristicRanker:
         workspace: Path,
         *,
         revision_sha: str | None = None,
+        runtime_spans: list[object] | None = None,
     ) -> list[RankedHypothesis]:
+        """If ``runtime_spans`` is given (a list of CorrelatedSpan from
+        app.testing.correlate), the ranker emits an extra high-confidence
+        hypothesis whenever a span in the trace is in ERROR status."""
         if failing.outcome == "passed":
             return []
 
@@ -191,6 +195,48 @@ class HeuristicRanker:
                 )
             )
 
+        # Runtime correlation — if the caller supplied CorrelatedSpans
+        # from a trace_id found in the traceback, surface the error span
+        # as its own hypothesis with the service name and status message.
+        if runtime_spans:
+            error_spans = [
+                s for s in runtime_spans if getattr(s, "status_code", None) == "ERROR"
+            ]
+            for es in error_spans[:3]:
+                svc = getattr(es, "service_name", None) or "unknown service"
+                name = getattr(es, "name", "") or "(unnamed span)"
+                stat_msg = getattr(es, "status_message", None) or "(no status message)"
+                evidence = [test_ref] + ([source_ref] if source_ref else [])
+                evidence.append(
+                    EvidenceRef(
+                        path=f"runtime:span:{getattr(es, 'span_id', '')}",
+                        line=None,
+                        revision=revision_sha,
+                        note=(
+                            f"OTel trace {getattr(es, 'trace_id', '')} "
+                            f"-> {svc} span {name!r} "
+                            f"ended ERROR: {stat_msg}"
+                        ),
+                    )
+                )
+                hypotheses.append(
+                    RankedHypothesis(
+                        rank=len(hypotheses) + 1,
+                        summary=(
+                            f"Runtime error correlated with failing test "
+                            f"(service {svc}, span {name!r})"
+                        ),
+                        rationale=(
+                            "The failing test's traceback carried an OTel trace id; the "
+                            "corresponding trace contains an ERROR span. The runtime "
+                            "failure is almost certainly what the assertion caught.\n\n"
+                            f"status_message: {stat_msg}"
+                        ),
+                        confidence=0.8,
+                        evidence=evidence,
+                    )
+                )
+
         if not hypotheses:
             # We never pretend to know. Produce a single honest "unknown"
             # hypothesis so the UI always has something concrete to show.
@@ -207,8 +253,22 @@ class HeuristicRanker:
                     evidence=[test_ref] + ([source_ref] if source_ref else []),
                 )
             )
-        return hypotheses
 
+        # Rank must reflect confidence, not insertion order — otherwise a
+        # 0.8 runtime finding sits below a 0.4 mechanical guess and any
+        # UI sorting by rank shows the weakest hypothesis first.
+        hypotheses.sort(key=lambda h: h.confidence, reverse=True)
+        hypotheses = [
+            RankedHypothesis(
+                rank=i + 1,
+                summary=h.summary,
+                rationale=h.rationale,
+                confidence=h.confidence,
+                evidence=h.evidence,
+            )
+            for i, h in enumerate(hypotheses)
+        ]
+        return hypotheses
 
 # ---- AI backend ----
 

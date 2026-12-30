@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.models.repository import Repository
 from app.models.runtime import RuntimeIngestKey, RuntimeSpan
 from app.runtime.otlp import ParsedSpan
+from app.runtime.redaction import redact_attributes, redact_events, scrub_scalar
 
 logger = structlog.get_logger(__name__)
 
@@ -107,6 +108,8 @@ class SpanIngestService:
                 f"batch has {len(spans)} spans; max is {self.MAX_SPANS_PER_BATCH}"
             )
         for s in spans:
+            # Redact attribute payloads on ingest — original values never
+            # enter long-term storage. See app/runtime/redaction.py.
             self._session.add(
                 RuntimeSpan(
                     tenant_id=repository.tenant_id,
@@ -117,13 +120,13 @@ class SpanIngestService:
                     name=s.name,
                     kind=s.kind,
                     status_code=s.status_code,
-                    status_message=s.status_message,
+                    status_message=_redact_text(s.status_message),
                     start_unix_nano=s.start_unix_nano,
                     end_unix_nano=s.end_unix_nano,
                     service_name=s.service_name,
-                    resource=s.resource,
-                    attributes=s.attributes,
-                    events=s.events,
+                    resource=redact_attributes(s.resource),
+                    attributes=redact_attributes(s.attributes),
+                    events=redact_events(s.events),
                 )
             )
         # Fold the key's last_used_at into the SAME transaction so a busy
@@ -141,3 +144,9 @@ class SpanIngestService:
 
 def _hash(raw: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _redact_text(text: str | None) -> str | None:
+    if text is None:
+        return None
+    return scrub_scalar(text)
