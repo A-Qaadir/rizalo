@@ -17,6 +17,7 @@ from app.schemas.release import (
     GuardianDecisionListOut,
     GuardianDecisionOut,
 )
+from app.ratelimit.deps import rate_limit
 from app.tenancy import Principal, get_principal
 
 router = APIRouter(tags=["release"])
@@ -41,6 +42,7 @@ def _to_out(row: ReleaseDecision) -> GuardianDecisionOut:
     "/repositories/{repository_id}/release-decisions",
     response_model=GuardianDecisionOut,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit(limit=60, per_seconds=60))],
 )
 def create_release_decision(
     repository_id: UUID,

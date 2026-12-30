@@ -17,7 +17,20 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 logger = structlog.get_logger(__name__)
 
 
-def envelope(code: str, message: str, status: int, *, correlation_id: str) -> JSONResponse:
+def envelope(
+    code: str,
+    message: str,
+    status: int,
+    *,
+    correlation_id: str,
+    extra_headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    headers = {"X-Correlation-Id": correlation_id}
+    if extra_headers:
+        # Caller-supplied headers (Retry-After, X-RateLimit-*, etc.)
+        # take precedence over nothing — the envelope only sets
+        # X-Correlation-Id, so merge keeps both.
+        headers.update(extra_headers)
     return JSONResponse(
         status_code=status,
         content={
@@ -27,7 +40,7 @@ def envelope(code: str, message: str, status: int, *, correlation_id: str) -> JS
                 "correlation_id": correlation_id,
             }
         },
-        headers={"X-Correlation-Id": correlation_id},
+        headers=headers,
     )
 
 
@@ -47,6 +60,10 @@ def install_error_handlers(app: FastAPI) -> None:
             message=str(exc.detail),
             status=exc.status_code,
             correlation_id=_cid(request),
+            # Preserve response headers the route attached to the
+            # exception (Retry-After, X-RateLimit-*, WWW-Authenticate,
+            # etc.) — the envelope otherwise would drop them.
+            extra_headers=dict(exc.headers) if exc.headers else None,
         )
 
     @app.exception_handler(RequestValidationError)

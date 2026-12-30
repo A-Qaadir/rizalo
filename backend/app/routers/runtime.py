@@ -172,6 +172,16 @@ async def ingest_otlp_traces(
     if repo is None:
         raise HTTPException(status_code=401, detail="invalid ingest key")
 
+    # Rate limit AFTER auth so an unauth caller can't exhaust a
+    # tenant's budget; keyed by the ingest key so one noisy key
+    # doesn't drown out another belonging to the same tenant.
+    from app.ratelimit.deps import rate_limit_by_key
+    rate_limit_by_key(
+        f"otlp:{key.id}",
+        limit=600,  # ~10/s steady; a 1s burst to the limit is fine
+        per_seconds=60,
+    )
+
     # Reject on Content-Length first, so a hostile client can't make the
     # worker allocate 2 GB before we say 413. For chunked requests
     # (no Content-Length) stream and short-circuit as soon as the running
