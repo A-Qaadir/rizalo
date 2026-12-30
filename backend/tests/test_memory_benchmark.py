@@ -17,9 +17,6 @@ from app.models.identity import Tenant
 from app.models.repository import Repository
 
 
-_RESULTS = Path(__file__).resolve().parents[2] / "research" / "results" / "memory_fts_baseline.json"
-
-
 @pytest.fixture()
 def tenant_and_repo():
     tid = uuid4()
@@ -55,22 +52,31 @@ def test_fts_baseline_recall_at_5_is_strong_on_lexical_queries(tenant_and_repo) 
     assert result.lexical_hits >= 7, (
         f"FTS lexical recall@5 regressed: {result.lexical_hits}/{result.lexical_total}"
     )
-    # Paraphrased recall is deliberately low; this records the baseline
-    # as a lower bound. If this test fails UPWARDS later, we've either
-    # changed corpus/queries (document it) or something improved
-    # (investigate and re-measure).
-    assert 0 <= result.paraphrased_hits <= 3
+    # Paraphrased recall is 0/12 on the measured baseline; we allow a
+    # small amount of drift (up to 2 hits) for stemmer updates, but a
+    # larger increase means the query set has been contaminated with
+    # lexical overlap OR something genuinely improved — both of which
+    # mean re-run the dedicated script, re-measure, and update ADR-0004.
+    assert 0 <= result.paraphrased_hits <= 2
 
 
-def test_benchmark_writes_results_for_adr(tenant_and_repo) -> None:
-    """Persist the numbers to research/results so the ADR cites a real artifact."""
+def test_benchmark_serialises_cleanly(tenant_and_repo, tmp_path) -> None:
+    """Round-trip the benchmark result through JSON into a temp file.
+
+    This proves the serialisation shape is stable WITHOUT touching the
+    committed `research/results/memory_fts_baseline.json`. The ADR-cited
+    artifact is overwritten only by `backend/scripts/run_memory_benchmark.py`,
+    which is run intentionally when the corpus or ADR is updated \u2014 see
+    CLAUDE.md \u00a78 and ADR-0004.
+    """
     tid, rid = tenant_and_repo
     with SessionLocal() as s:
         id_topic = seed_corpus(s, tenant_id=tid, repository_id=rid)
     with SessionLocal() as s:
         result = run_benchmark(s, tenant_id=tid, repository_id=rid, id_topic=id_topic, k=5)
 
-    payload = {
+    out = tmp_path / "result.json"
+    out.write_text(json.dumps({
         "corpus_size": len(CORPUS),
         "query_count": len(QUERIES),
         "k": result.k,
@@ -85,13 +91,9 @@ def test_benchmark_writes_results_for_adr(tenant_and_repo) -> None:
             "recall": round(result.paraphrased_recall, 3),
         },
         "per_query": result.per_query,
-    }
-    _RESULTS.parent.mkdir(parents=True, exist_ok=True)
-    _RESULTS.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    }, indent=2) + "\n")
 
-    # The file must exist and parse — the ADR will cite it.
-    assert _RESULTS.exists()
-    reread = json.loads(_RESULTS.read_text())
+    reread = json.loads(out.read_text())
     assert reread["lexical"]["total"] == 12
     assert reread["paraphrased"]["total"] == 12
     assert 0.0 <= reread["lexical"]["recall"] <= 1.0

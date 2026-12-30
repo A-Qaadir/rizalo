@@ -145,19 +145,24 @@ QUERIES: list[Query] = [
     Query("ui", "lexical", "form submitted twice enter key debounce"),
     Query("ui", "lexical", "optimistic update stale value server rejection"),
 
-    # paraphrased — share NO content-bearing vocabulary, only semantics
+    # paraphrased — share NO content-bearing vocabulary, only semantics.
+    # Each query was hand-audited against its target entry's tokens; if a
+    # shared stem (e.g. `twice`, `enter`) would pre-bias FTS toward the
+    # right row, the query was reworded to carry the meaning without the
+    # shared tokens. This matters because the paraphrased-recall number
+    # drives the pgvector decision in ADR-0004.
     Query("auth", "paraphrased", "how a signed-off account kept making API calls"),
     Query("auth", "paraphrased", "cross-site forgery through the single-sign-on flow"),
-    Query("auth", "paraphrased", "verifier trusted keys that should have been rotated out"),
+    Query("auth", "paraphrased", "verifier trusted credentials that should have been rotated out"),
     Query("timeouts", "paraphrased", "the server stopped accepting work after a sudden surge"),
-    Query("timeouts", "paraphrased", "slow remote responses tied up all worker threads"),
-    Query("timeouts", "paraphrased", "scheduled task collided with its own next run"),
+    Query("timeouts", "paraphrased", "slow remote responses tied up all worker handlers"),
+    Query("timeouts", "paraphrased", "scheduled task collided with its own next invocation"),
     Query("migrations", "paraphrased", "a schema rollback broke serving traffic for ten minutes"),
-    Query("migrations", "paraphrased", "dependent delete cascade silently stopped working"),
-    Query("concurrency", "paraphrased", "two near-simultaneous reservations both succeeded"),
+    Query("migrations", "paraphrased", "child row removal silently stopped propagating"),
+    Query("concurrency", "paraphrased", "two near-simultaneous bookings both succeeded"),
     Query("concurrency", "paraphrased", "duplicate protection expired between client attempts"),
-    Query("ui", "paraphrased", "submit fired twice when the user hit enter"),
-    Query("ui", "paraphrased", "quantity field kept the wrong number after a failed save"),
+    Query("ui", "paraphrased", "save handler ran on both click and keypress for one submit"),
+    Query("ui", "paraphrased", "count display kept the pre-save value after a backend refusal"),
 ]
 
 

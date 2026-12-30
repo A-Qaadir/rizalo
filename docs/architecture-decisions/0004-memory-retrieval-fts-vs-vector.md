@@ -42,7 +42,12 @@ the top 5 FTS hits ranked by `ts_rank_cd`.
 | Query kind | Hits | Total | Recall@5 |
 |---|---:|---:|---:|
 | Lexical     | 9 | 12 | **75.0%** |
-| Paraphrased | 1 | 12 |  **8.3%** |
+| Paraphrased | 0 | 12 |  **0.0%** |
+
+The results file also captures the exact PostgreSQL version and
+`default_text_search_config` in use, so a future drift can be
+attributed to the stemmer, the corpus, or the query set rather than
+being ambiguous.
 
 The three lexical misses were queries where the matching entry used a
 morphological variant the English stemmer did not bridge (e.g.
@@ -50,10 +55,13 @@ morphological variant the English stemmer did not bridge (e.g.
 the query bag had too many common tokens that `ts_rank_cd` spread
 across unrelated entries.
 
-The eleven paraphrased misses are the expected failure mode of a
-lexical index: the query vocabulary does not overlap with the
-indexed corpus at all, so the `tsquery` returns zero rows and every
-hit at k=5 is irrelevant.
+The paraphrased recall is the expected failure mode of a lexical
+index: the query vocabulary does not overlap with the indexed corpus
+at all, so the `tsquery` returns zero rows and every hit at k=5 is
+irrelevant. An earlier draft of the query set contained one query
+("submit fired twice when the user hit enter") that incidentally
+shared `twice`/`enter` with its target entry and was re-worded so
+the 0.0% number is honest about the gap.
 
 ## Decision
 
