@@ -58,10 +58,21 @@ class TestRunService:
         repository: Repository,
         revision: RepoRevision,
         workspace_path: Path,
-        test_path: str = "tests",
+        test_path: str | list[str] = "tests",
         walltime_seconds: int = 60,
     ) -> UUID:
-        test_path = _validate_test_path(test_path)
+        # Accept either a single path or a list of them (change-impact
+        # analysis selects multiple test files). Each is validated so a
+        # caller can never smuggle shell metacharacters through.
+        if isinstance(test_path, str):
+            paths = [_validate_test_path(test_path)]
+        else:
+            paths = [_validate_test_path(p) for p in test_path]
+            if not paths:
+                raise InvalidTestPath("test_path list must not be empty")
+        test_arg = " ".join(paths)
+        cmd_log = "pytest " + test_arg
+
         self._sandbox.ensure_runner_image()
 
         xml_tmp = "/tmp/junit.xml"
@@ -75,7 +86,7 @@ class TestRunService:
             # network anyway; rely on whatever is already on PYTHONPATH /
             # importable from /workspace.
             f"cd /workspace && "
-            f"python -m pytest --junitxml={xml_tmp} --tb=short {test_path}; "
+            f"python -m pytest --junitxml={xml_tmp} --tb=short {test_arg}; "
             f"rc=$?; "
             f'echo "{xml_start}"; cat {xml_tmp} 2>/dev/null || true; echo "{xml_end}"; '
             f"exit $rc"
@@ -99,7 +110,7 @@ class TestRunService:
                 tenant_id=repository.tenant_id,
                 repository_id=repository.id,
                 revision_id=revision.id,
-                command="pytest " + test_path,
+                command=cmd_log,
                 status="error",
                 duration_seconds=duration,
                 killed_by=None,
@@ -125,7 +136,7 @@ class TestRunService:
             tenant_id=repository.tenant_id,
             repository_id=repository.id,
             revision_id=revision.id,
-            command="pytest " + test_path,
+            command=cmd_log,
             status=status,
             duration_seconds=result.duration_seconds,
             total=suite.total if suite else 0,
