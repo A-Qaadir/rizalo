@@ -54,16 +54,16 @@ Living document. Update whenever a task transitions state. Dates are ISO (YYYY-M
 
 | ID | Task | Status | Notes |
 | --- | --- | --- | --- |
-| P2-01 | System context diagram (Mermaid) | ⬜ Not started | |
-| P2-02 | Container diagram | ⬜ Not started | |
-| P2-03 | Component diagrams per module | ⬜ Not started | |
-| P2-04 | Database ER diagram + schema v0 | ⬜ Not started | |
-| P2-05 | API contract (OpenAPI skeleton) | ⬜ Not started | |
-| P2-06 | Sequence diagrams (7 core workflows) | ⬜ Not started | Onboarding, investigation, repair, change-impact, security, memory, release. |
-| P2-07 | Permission + autonomy model | ⬜ Not started | L0–L5. |
-| P2-08 | Security threat model | ⬜ Not started | STRIDE + prompt-injection. |
-| P2-09 | Sandbox isolation ADR | ⬜ Not started | ADR-0005. |
-| P2-10 | Architecture review package | ⬜ Not started | Presented to user; approval required. |
+| P2-01 | System context diagram (Mermaid) | ✅ Done | `docs/architecture/c4-context.md`. |
+| P2-02 | Container diagram | ✅ Done | `docs/architecture/c4-container.md`. |
+| P2-03 | Component diagrams per module A–L | ✅ Done | `docs/architecture/c4-components.md`. |
+| P2-04 | Database ER diagram + schema v0 + tenancy + migrations + retention | ✅ Done | `docs/database/*`. |
+| P2-05 | API contract (OpenAPI 3.1 skeleton + conventions) | ✅ Done | `docs/api/openapi.yaml`, `docs/api/conventions.md`. |
+| P2-06 | Sequence diagrams (7 core workflows) | ✅ Done | `docs/workflows/1..7-*.md`. |
+| P2-07 | Permission + autonomy model | ✅ Done | `docs/security/autonomy-policy.md`. |
+| P2-08 | Security threat model + prompt-injection + sandbox-design | ✅ Done | `docs/security/threat-model.md`, `prompt-injection.md`, `sandbox-design.md`. |
+| P2-09 | Sandbox mechanism ADR + graph-store + memory + local-agent + licensing ADRs | ✅ Done | ADR-0002..0006. |
+| P2-10 | Architecture review package | ✅ Assembled; **awaiting user approval** | `docs/architecture/review-package.md` is the single entry point. |
 
 ---
 

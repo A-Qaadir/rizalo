@@ -1,0 +1,290 @@
+openapi: 3.1.0
+info:
+  title: RIZALO Platform API
+  version: 0.1.0
+  description: |
+    RIZALO v1 API — Phase 2 draft skeleton. Paths and schemas listed here are
+    the ones the Phase 5 vertical slice requires. Full surface expands in
+    Phase 6+. Conventions: see `docs/api/conventions.md`.
+servers:
+  - url: https://api.rizalo.local/v1
+
+tags:
+  - name: Auth
+  - name: Orgs
+  - name: Workspaces
+  - name: Projects
+  - name: Repositories
+  - name: Scans
+  - name: Brain
+  - name: Graph
+  - name: Testing
+  - name: Investigations
+  - name: Repairs
+  - name: Verifications
+  - name: Security
+  - name: Risk
+  - name: Memory
+  - name: Jobs
+  - name: Audit
+  - name: Health
+
+security:
+  - bearerAuth: []
+
+paths:
+  /healthz:
+    get: { summary: Liveness, tags: [Health], responses: { '200': { description: OK } } }
+  /readyz:
+    get: { summary: Readiness, tags: [Health], responses: { '200': { description: OK } } }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Password login
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } } }
+
+  /auth/logout:
+    post: { tags: [Auth], summary: Revoke refresh token, responses: { '204': { description: No Content } } }
+
+  /orgs:
+    get: { tags: [Orgs], summary: List orgs for current user, responses: { '200': { $ref: '#/components/responses/OrgList' } } }
+
+  /orgs/{orgId}/workspaces:
+    parameters: [ { $ref: '#/components/parameters/OrgId' } ]
+    get: { tags: [Workspaces], summary: List workspaces, responses: { '200': { description: OK } } }
+    post: { tags: [Workspaces], summary: Create workspace, responses: { '201': { description: Created } } }
+
+  /workspaces/{workspaceId}/projects:
+    parameters: [ { $ref: '#/components/parameters/WorkspaceId' } ]
+    get:  { tags: [Projects], summary: List projects, responses: { '200': { description: OK } } }
+    post: { tags: [Projects], summary: Create project, responses: { '201': { description: Created } } }
+
+  /projects/{projectId}/repositories:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get: { tags: [Repositories], summary: List repositories, responses: { '200': { description: OK } } }
+    post:
+      tags: [Repositories]
+      summary: Register a repository (GitHub read-only or local)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRepoRequest' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Repository' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /repositories/{repoId}/scans:
+    parameters: [ { $ref: '#/components/parameters/RepoId' } ]
+    post:
+      tags: [Scans]
+      summary: Start a scan
+      responses:
+        '202': { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/Job' } } } }
+
+  /repositories/{repoId}/overview:
+    parameters: [ { $ref: '#/components/parameters/RepoId' } ]
+    get:
+      tags: [Brain]
+      summary: Structural overview (Project Brain)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/BrainOverview' } } } }
+
+  /repositories/{repoId}/graph:
+    parameters: [ { $ref: '#/components/parameters/RepoId' } ]
+    get: { tags: [Graph], summary: Nodes + edges for a revision, responses: { '200': { description: OK } } }
+
+  /repositories/{repoId}/tests/runs:
+    parameters: [ { $ref: '#/components/parameters/RepoId' } ]
+    post: { tags: [Testing], summary: Run tests in sandbox, responses: { '202': { description: Accepted } } }
+
+  /test-runs/{runId}:
+    parameters: [ { name: runId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get: { tags: [Testing], summary: Fetch a test run, responses: { '200': { description: OK } } }
+
+  /projects/{projectId}/investigations:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    post: { tags: [Investigations], summary: Open an investigation, responses: { '201': { description: Created } } }
+    get:  { tags: [Investigations], summary: List investigations,  responses: { '200': { description: OK } } }
+
+  /investigations/{investigationId}:
+    parameters: [ { name: investigationId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get: { tags: [Investigations], summary: Fetch an investigation, responses: { '200': { description: OK } } }
+
+  /investigations/{investigationId}/repairs/plans:
+    parameters: [ { name: investigationId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    post: { tags: [Repairs], summary: Create a repair plan, responses: { '201': { description: Created } } }
+
+  /repair-plans/{planId}/candidates:
+    parameters: [ { name: planId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    post: { tags: [Repairs], summary: Generate a candidate (sandboxed), responses: { '202': { description: Accepted } } }
+
+  /repair-candidates/{candidateId}:
+    parameters: [ { name: candidateId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get: { tags: [Repairs], summary: Candidate with diff + state, responses: { '200': { description: OK } } }
+
+  /repair-candidates/{candidateId}/verifications:
+    parameters: [ { name: candidateId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    post: { tags: [Verifications], summary: Independent verification, responses: { '202': { description: Accepted } } }
+
+  /verification-reports/{reportId}:
+    parameters: [ { name: reportId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get: { tags: [Verifications], summary: Immutable verification report, responses: { '200': { description: OK } } }
+
+  /repository-scans/{scanId}/security-findings:
+    parameters: [ { name: scanId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get: { tags: [Security], summary: Findings for a scan, responses: { '200': { description: OK } } }
+
+  /projects/{projectId}/memory:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    post: { tags: [Memory], summary: Append memory record, responses: { '201': { description: Created } } }
+
+  /projects/{projectId}/memory/search:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get: { tags: [Memory], summary: Search memory, responses: { '200': { description: OK } } }
+
+  /projects/{projectId}/risk:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get: { tags: [Risk], summary: Current risk assessment, responses: { '200': { description: OK } } }
+
+  /jobs/{jobId}:
+    parameters: [ { name: jobId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get:    { tags: [Jobs], summary: Fetch job, responses: { '200': { description: OK } } }
+    delete: { tags: [Jobs], summary: Cancel job (cooperative), responses: { '202': { description: Accepted } } }
+
+  /audit:
+    get: { tags: [Audit], summary: List audit events (admin), responses: { '200': { description: OK } } }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  parameters:
+    OrgId:       { name: orgId,       in: path, required: true, schema: { type: string, format: uuid } }
+    WorkspaceId: { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    ProjectId:   { name: projectId,   in: path, required: true, schema: { type: string, format: uuid } }
+    RepoId:      { name: repoId,      in: path, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Error:
+      description: Error envelope
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    OrgList:
+      description: Org list
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              items: { type: array, items: { $ref: '#/components/schemas/Organization' } }
+              next_cursor: { type: string, nullable: true }
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [type, title, status, code, correlation_id]
+          properties:
+            type: { type: string, format: uri }
+            title: { type: string }
+            status: { type: integer }
+            detail: { type: string }
+            code: { type: string }
+            correlation_id: { type: string }
+            fields: { type: object, additionalProperties: true }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+
+    TokenPair:
+      type: object
+      required: [access_token, refresh_token, expires_in]
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        expires_in: { type: integer }
+
+    Organization:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+
+    RegisterRepoRequest:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [github, local] }
+        github:
+          type: object
+          properties:
+            installation_id: { type: integer }
+            repository_id:   { type: integer }
+        local:
+          type: object
+          properties:
+            agent_installation_id: { type: string, format: uuid }
+            absolute_path: { type: string }
+
+    Repository:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [github, local] }
+        display_name: { type: string }
+        default_branch: { type: string }
+        _claims: { type: object, additionalProperties: true }
+
+    Job:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        state: { type: string, enum: [queued, running, completed, failed, cancelled, timed_out] }
+        correlation_id: { type: string }
+        started_at: { type: string, format: date-time, nullable: true }
+        finished_at: { type: string, format: date-time, nullable: true }
+
+    BrainOverview:
+      type: object
+      properties:
+        revision: { type: string }
+        languages: { type: array, items: { type: string } }
+        frameworks: { type: array, items: { type: string } }
+        summary: { type: string }
+        sections:
+          type: array
+          items:
+            type: object
+            properties:
+              title: { type: string }
+              body: { type: string }
+              refs:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    path: { type: string }
+                    start_line: { type: integer }
+                    end_line: { type: integer }
