@@ -1,7 +1,8 @@
 {
   "_comment": "Hand-maintained allow-list for backend/scripts/security_sweep.py. Adding a file here is a conscious act and must be reviewed. allowed_placeholder_files only suppresses the 'secret' category; fixture_files suppresses every category and is meant ONLY for the scanner's own test fixtures.",
   "allowed_placeholder_files": [
-    "backend/.env.example"
+    "backend/.env.example",
+    "infrastructure/k8s/base/secret.example.yaml"
   ],
   "fixture_files": [
     "backend/tests/test_security_sweep.py"

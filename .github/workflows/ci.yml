@@ -87,10 +87,21 @@ jobs:
         uses: azure/setup-kubectl@v4
         with:
           version: "v1.31.0"
-      - name: Dry-run the base kustomization
+      - name: Install kubeconform (offline schema validation)
         run: |
-          kubectl kustomize infrastructure/k8s/base \
-            | kubectl apply --dry-run=client -f -
+          curl -sSL -o kubeconform.tar.gz \
+            https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
+          tar -xzf kubeconform.tar.gz kubeconform
+          sudo mv kubeconform /usr/local/bin/
+      - name: Render + validate
+        run: |
+          # Render the kustomization, then validate against the
+          # bundled OpenAPI schemas (kubeconform is offline — no
+          # cluster needed, no schema fetch at runtime). Strict mode
+          # fails on unknown fields; ignore the deprecated
+          # `commonLabels` warning kustomize emits.
+          kubectl kustomize infrastructure/k8s/base > /tmp/rendered.yaml
+          kubeconform -strict -summary -kubernetes-version 1.31.0 /tmp/rendered.yaml
 
   # ---------------------------------------------------------------
   # Full backend suite against real Postgres 16 + Redis 7 services.
