@@ -11,6 +11,8 @@ on:
 permissions:
   contents: write     # create the GitHub release
   packages: write     # push to GHCR
+  id-token: write     # cosign keyless OIDC identity (signs the image)
+  attestations: write # publish build provenance attestation
 
 concurrency:
   group: release-${{ github.ref }}
@@ -47,7 +49,11 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://rizalo:rizalo@localhost:5432/rizalo
       REDIS_URL: redis://localhost:6379/0
-      ENVIRONMENT: ci
+      # See .github/workflows/ci.yml for why "local" is correct here:
+      # tests use the X-Dev-Tenant header, tenancy.py only accepts it
+      # when ENVIRONMENT=local; the "rejected in non-local" test
+      # monkeypatches get_settings so it doesn't care about process env.
+      ENVIRONMENT: local
       LOG_LEVEL: WARNING
     steps:
       - uses: actions/checkout@v4
@@ -95,6 +101,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
 
       - name: Build and push image
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: backend
@@ -109,14 +116,69 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ steps.tags.outputs.version }}
 
+      # ----- cosign: keyless signing + build provenance -----
+      #
+      # "Keyless" = no static key material. The signing identity is
+      # the workflow's OIDC token (proves this signature came from
+      # this repo, this workflow, this git ref). Fulcio issues a
+      # short-lived cert; the signature metadata goes into the
+      # public Rekor transparency log so anyone can verify later.
+      #
+      # To verify an image a user downloads:
+      #   cosign verify \
+      #     --certificate-identity-regexp 'https://github.com/A-Qaadir/rizalo/\.github/workflows/release.yml@refs/tags/v.*' \
+      #     --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
+      #     ghcr.io/a-qaadir/rizalo/backend@<digest>
+      # Runbook: docs/deployment/image-signing.md
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: "v2.4.1"
+
+      - name: Sign the image (keyless, by digest)
+        env:
+          COSIGN_YES: "true"   # non-interactive; we're in CI, no TTY
+        run: |
+          # Sign by digest, not tag. Tags are mutable; the signature
+          # must bind to specific bytes, not a name.
+          cosign sign \
+            "${{ env.REGISTRY }}/$(echo '${{ env.IMAGE_NAME }}' | tr '[:upper:]' '[:lower:]')@${{ steps.build.outputs.digest }}"
+
+      - name: Attest build provenance (SLSA)
+        uses: actions/attest-build-provenance@v2
+        with:
+          # Qualified name:digest — the attestation binds to this
+          # specific image by content address.
+          subject-name: ${{ env.REGISTRY }}/${{ github.repository }}/backend
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
       - name: Draft GitHub release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
           name: "RIZALO ${{ github.ref_name }}"
           body: |
-            Published image:
-              `${{ steps.tags.outputs.tag_version }}`
-              `${{ steps.tags.outputs.tag_sha }}`
+            ## Image
 
-            Full notes in [`CHANGELOG.md`](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md).
+            - `${{ steps.tags.outputs.tag_version }}`
+            - `${{ steps.tags.outputs.tag_sha }}`
+            - **Digest:** `${{ steps.build.outputs.digest }}`
+
+            ## Provenance
+
+            This image is signed with cosign (keyless, GitHub OIDC identity)
+            and carries a SLSA build-provenance attestation.
+
+            Verify the signature before pulling:
+
+            ```bash
+            cosign verify \
+              --certificate-identity-regexp 'https://github.com/${{ github.repository }}/\.github/workflows/release\.yml@refs/tags/v.*' \
+              --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
+              ${{ env.REGISTRY }}/${{ github.repository }}/backend@${{ steps.build.outputs.digest }}
+            ```
+
+            Full runbook: [docs/deployment/image-signing.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/deployment/image-signing.md).
+            Release notes: [`CHANGELOG.md`](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md).
