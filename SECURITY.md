@@ -61,5 +61,6 @@ See [ADR-0012](docs/architecture-decisions/ADR-0012-production-deployment.md). S
 ## Supply chain
 
 - Python dependencies are pinned in `backend/pyproject.toml`.
-- Dependency CVE scanning (`pip-audit`) is run manually; automating it in CI is scheduled for the PR that also bumps the deps needed to make CI green on introduction.
+- **`pip-audit` runs in CI on every push.** Zero findings is required to merge.
 - Base images (`python:3.12-slim`, `postgres:16-alpine`, `redis:7-alpine`) are pinned by `@sha256:<64 hex>` across the Dockerfile and both compose files. The pin policy and refresh cadence are in [`docs/deployment/image-pins.md`](docs/deployment/image-pins.md); a CI lint (`backend/tests/test_image_pins.py`) fails on any `FROM` or `image:` that drops its digest.
+- **Published backend images are signed with cosign (keyless, GitHub OIDC)** and carry a SLSA build-provenance attestation. Verification runbook + policy in [`docs/deployment/image-signing.md`](docs/deployment/image-signing.md). Operators should fail-closed on signature mismatch in their deploy pipeline.
