@@ -11,13 +11,13 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.models.repair import ArenaRun, ReleaseDecision
 from app.models.repository import Repository
+from app.ratelimit.deps import rate_limit
 from app.release.guardian import ReleaseGuardian
 from app.schemas.release import (
     GuardianDecisionIn,
     GuardianDecisionListOut,
     GuardianDecisionOut,
 )
-from app.ratelimit.deps import rate_limit
 from app.tenancy import Principal, get_principal
 
 router = APIRouter(tags=["release"])

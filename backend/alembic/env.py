@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from alembic import context
 from app.config import get_settings
 from app.db import Base
 
 # Import all models so autogenerate sees them.
 from app.models import api_token, identity, repair, repository, runtime, testing  # noqa: F401
+
 # repair now also exports ArenaRun / ArenaEntry
 
 

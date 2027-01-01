@@ -10,7 +10,6 @@ its own migration only once a benchmark run justifies the complexity.
 """
 from __future__ import annotations
 
-import sqlalchemy as sa
 from alembic import op
 
 revision = "0007"

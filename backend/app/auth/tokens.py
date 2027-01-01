@@ -17,7 +17,7 @@ import hashlib
 import hmac
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -87,7 +87,7 @@ class TokenService:
         if ttl_days is not None:
             if ttl_days < 1 or ttl_days > MAX_TTL_DAYS:
                 raise ValueError(f"ttl_days must be 1..{MAX_TTL_DAYS}")
-            expires_at = datetime.now(timezone.utc) + timedelta(days=ttl_days)
+            expires_at = datetime.now(UTC) + timedelta(days=ttl_days)
         raw = _generate_raw()
         row = ApiToken(
             tenant_id=tenant_id,
@@ -131,9 +131,9 @@ class TokenService:
             raise InvalidToken("hash mismatch")
         if row.revoked_at is not None:
             raise RevokedToken("token revoked")
-        if row.expires_at is not None and row.expires_at <= datetime.now(timezone.utc):
+        if row.expires_at is not None and row.expires_at <= datetime.now(UTC):
             raise ExpiredToken("token expired")
-        row.last_used_at = datetime.now(timezone.utc)
+        row.last_used_at = datetime.now(UTC)
         self._session.commit()
         return row
 
@@ -141,7 +141,7 @@ class TokenService:
         row = self._session.get(ApiToken, token_id)
         if row is None or row.tenant_id != tenant_id or row.revoked_at is not None:
             return False
-        row.revoked_at = datetime.now(timezone.utc)
+        row.revoked_at = datetime.now(UTC)
         self._session.commit()
         return True
 

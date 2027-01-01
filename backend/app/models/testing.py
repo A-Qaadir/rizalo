@@ -6,7 +6,8 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, func
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -37,7 +38,7 @@ class TestRun(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    results: Mapped[list["TestResult"]] = relationship(
+    results: Mapped[list[TestResult]] = relationship(
         back_populates="test_run", cascade="all, delete-orphan"
     )
 
@@ -80,7 +81,7 @@ class Investigation(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    hypotheses: Mapped[list["Hypothesis"]] = relationship(
+    hypotheses: Mapped[list[Hypothesis]] = relationship(
         back_populates="investigation", cascade="all, delete-orphan", order_by="Hypothesis.rank"
     )
 

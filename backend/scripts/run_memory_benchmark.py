@@ -28,7 +28,6 @@ from app.memory.benchmark import CORPUS, QUERIES, run_benchmark, seed_corpus  # 
 from app.models.identity import Tenant  # noqa: E402
 from app.models.repository import Repository  # noqa: E402
 
-
 _RESULTS = Path(__file__).resolve().parents[2] / "research" / "results" / "memory_fts_baseline.json"
 
 

@@ -5,8 +5,8 @@ from __future__ import annotations
 import hashlib
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from uuid import UUID, uuid4
+from datetime import UTC, datetime
+from uuid import UUID
 
 import structlog
 from sqlalchemy import select
@@ -84,7 +84,7 @@ class IngestKeyService:
         return row
 
     def touch(self, key: RuntimeIngestKey) -> None:
-        key.last_used_at = datetime.now(timezone.utc)
+        key.last_used_at = datetime.now(UTC)
         self._session.commit()
 
 
@@ -132,7 +132,7 @@ class SpanIngestService:
         # Fold the key's last_used_at into the SAME transaction so a busy
         # ingestor incurs one commit per batch, not two.
         if mark_key_used is not None:
-            mark_key_used.last_used_at = datetime.now(timezone.utc)
+            mark_key_used.last_used_at = datetime.now(UTC)
         self._session.commit()
         logger.info(
             "spans_ingested",

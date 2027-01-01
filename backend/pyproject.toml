@@ -53,7 +53,24 @@ ignore = [
   # ExpiredToken) read naturally at the `raise`/`except` site and
   # were chosen in ADR-0009. Renaming would be churn without value.
   "N818",
+  # B008 flags any function call in an argument default. That IS the
+  # canonical FastAPI dependency-injection pattern:
+  #   def endpoint(principal: Principal = Depends(get_principal)): ...
+  # Disabling B008 globally rather than sprinkling `# noqa` across
+  # every single route handler.
+  "B008",
+  # E501 line length: the line-length setting (100) is already set.
+  # Ruff + the formatter would autofix most violations; the rest are
+  # long error-message strings and docstrings where a break hurts
+  # readability. Deliberate trade-off.
+  "E501",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Test fixtures use terse inline `s.add(...); s.commit(); s.refresh(...)`
+# patterns. Expanding to one-statement-per-line would triple the line
+# count of every fixture for zero reader benefit. Allowed in tests only.
+"tests/**/*.py" = ["E702"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

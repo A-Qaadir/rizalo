@@ -19,9 +19,7 @@ from app.db import SessionLocal, engine
 from app.main import app
 from app.models.identity import Tenant
 from app.models.repository import Repository
-from app.models.runtime import RuntimeSpan
 from app.runtime.otlp import OtlpParseError, parse_otlp_traces
-
 
 # ---- unit: OTLP parser ----
 

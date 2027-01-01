@@ -52,16 +52,16 @@ def get_principal(
     if raw is not None:
         try:
             row = TokenService(session).verify(raw)
-        except RevokedToken:
-            raise HTTPException(status_code=401, detail="token revoked")
-        except ExpiredToken:
+        except RevokedToken as exc:
+            raise HTTPException(status_code=401, detail="token revoked") from exc
+        except ExpiredToken as exc:
             # Distinct message (not "invalid") so a well-behaved client
             # can surface a "please rotate" prompt instead of a generic
             # auth failure. The distinction is safe to leak: an attacker
             # with a valid-but-expired token already knew it was valid.
-            raise HTTPException(status_code=401, detail="token expired")
-        except InvalidToken:
-            raise HTTPException(status_code=401, detail="invalid token")
+            raise HTTPException(status_code=401, detail="token expired") from exc
+        except InvalidToken as exc:
+            raise HTTPException(status_code=401, detail="invalid token") from exc
         return Principal(
             tenant_id=row.tenant_id,
             user_id=DEV_USER,  # per-user principals arrive in a later ADR

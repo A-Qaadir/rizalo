@@ -63,7 +63,7 @@ def mint_token(
             tenant_id=tenant_id, name=payload.name, ttl_days=payload.ttl_days,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     row = session.get(ApiToken, minted.id)
     return ApiTokenMintedOut(
         id=minted.id,

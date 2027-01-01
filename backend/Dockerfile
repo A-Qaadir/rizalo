@@ -61,15 +61,19 @@ WORKDIR /app
 
 # Install the pre-built wheels; nothing to compile at runtime.
 #
-# --no-build-isolation: pip would otherwise read the project's
-# build-system.requires (setuptools>=68) and try to fetch it from
-# PyPI to set up an isolated build env — but --no-index forbids
-# network fetches by design. Skipping isolation uses the setuptools
-# already in the image (python:3.12-slim ships with it), which is
-# what we want: no compiler and no network at runtime, ever.
+# Two-step install:
+#   1. Fetch setuptools from PyPI. python:3.12-slim does NOT ship
+#      with setuptools as of recent builds, so pip needs it available
+#      to consume the project's build-system.requires. This is the
+#      ONE network fetch during image build; setuptools has no
+#      project-code dependency and is small.
+#   2. Install the project from local wheels with --no-index so pip
+#      cannot go to PyPI for anything else, and --no-build-isolation
+#      so it uses the setuptools we just installed.
 COPY --from=builder /wheels /wheels
 COPY pyproject.toml ./
-RUN pip install --no-index --no-build-isolation --find-links=/wheels . \
+RUN pip install --no-cache-dir "setuptools>=68" \
+    && pip install --no-index --no-build-isolation --find-links=/wheels . \
     && rm -rf /wheels
 
 # Application source. Keep the entrypoint executable.

@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from app.ai import AIAdapter, AIAdapterError, Message, StructuredOutputError
 from app.models.repair import RepairCandidate
-from app.models.testing import Investigation, TestResult
+from app.models.testing import TestResult
 from app.testing.investigate import _iter_tb_refs, _read_slice, _within  # internal reuse
 
 

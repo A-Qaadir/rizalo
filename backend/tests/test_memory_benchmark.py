@@ -5,14 +5,13 @@ runnable, and prints the result the ADR cites."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import text
 
 from app.db import SessionLocal, engine
-from app.memory.benchmark import run_benchmark, seed_corpus, CORPUS, QUERIES
+from app.memory.benchmark import CORPUS, QUERIES, run_benchmark, seed_corpus
 from app.models.identity import Tenant
 from app.models.repository import Repository
 

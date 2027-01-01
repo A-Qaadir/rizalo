@@ -9,8 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.security_sweep import Finding, run
-
+from scripts.security_sweep import run
 
 # ---- unit: pattern classes ----
 

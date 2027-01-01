@@ -20,6 +20,8 @@ from app.risk.signals import (
     prior_regression_signal,
     runtime_error_signal,
     size_signal,
+)
+from app.risk.signals import (
     # Alias on import so pytest does not treat it as a test function.
     test_coverage_signal as coverage_signal,
 )
