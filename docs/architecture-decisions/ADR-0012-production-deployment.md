@@ -57,6 +57,16 @@ The production compose exposes port 8000 for the API. Postgres and Redis are rea
 - `--forwarded-allow-ips '*'` requires an operator to actually place a reverse proxy; a misconfigured deployment that exposes 8000 directly would trust client-supplied headers.
 - No k8s manifests in this ADR. Compose is the Phase 8 reference target; manifests are a Phase 9 concern once the first operator picks one.
 
+## Addendum — Phase 9d: Kubernetes reference manifests (2027-01-02)
+
+[`infrastructure/k8s/base/`](../../infrastructure/k8s/base/) now carries a kustomize base that mirrors the compose shape: Namespace (with PSA `restricted`), ConfigMap + Secret template, Postgres StatefulSet, Redis Deployment, one-shot `migrate` Job, and a two-replica `api` Deployment with zero-downtime rollout, soft pod anti-affinity, and `readOnlyRootFilesystem` + `runAsNonRoot` + all caps dropped.
+
+Operators with a managed Postgres/Redis delete the in-tree `postgres.yaml`/`redis.yaml` and point the DSNs in the Secret at their managed instances. Ingress, HPA, Helm, and NetworkPolicy are deliberately out of scope ([`infrastructure/k8s/README.md`](../../infrastructure/k8s/README.md) explains why) — cluster-specific concerns that belong at the operator layer, not in the reference manifests.
+
+The Secret is a **template**, never a populated file. A missing `secretKeyRef` wedges the pod in `CreateContainerConfigError` immediately — fail-loud, same posture as the compose `${VAR:?}` interpolation.
+
+CI runs `kubectl kustomize … | kubectl apply --dry-run=client` on every push — catches YAML/schema errors without needing a live cluster.
+
 ## Addendum — Phase 9b: base-image digest pinning (2026-12-31)
 
 Every `FROM` in `backend/Dockerfile` and every `image:` in the compose files now carries a `@sha256:<64 hex>` suffix alongside the human-readable tag. A floating tag like `postgres:16-alpine` is a promise you cannot verify; a digest is an identity.

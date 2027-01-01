@@ -1,0 +1,64 @@
+# One-shot alembic upgrade head. Matches the compose `migrate` service
+# (ADR-0012). The api Deployment depends on this Job completing before
+# it serves traffic; this is enforced by a kustomize label selector and
+# by SKIP_MIGRATIONS=1 on the api pods (they don't run migrations at
+# startup, so they CANNOT race).
+#
+# To re-run after an image bump:
+#   kubectl -n rizalo delete job migrate
+#   kubectl apply -k base/
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  namespace: rizalo
+  labels:
+    app.kubernetes.io/name: rizalo
+    app.kubernetes.io/component: migrate
+spec:
+  backoffLimit: 2
+  # Keep the completed pod around briefly for log inspection; the
+  # GC removes it after 1h.
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rizalo
+        app.kubernetes.io/component: migrate
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          # Operators set the exact image+digest here via
+          # `kustomize edit set image backend=ghcr.io/A-Qaadir/rizalo/backend@sha256:...`
+          # The placeholder `:0.1.0` means "pin the tag before deploy"
+          # — deploying the floating tag would defeat the supply-chain
+          # discipline from docs/deployment/image-pins.md.
+          image: ghcr.io/a-qaadir/rizalo/backend:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["/usr/local/bin/entrypoint.sh", "migrate"]
+          envFrom:
+            - configMapRef:
+                name: rizalo-config
+            - secretRef:
+                name: rizalo-secrets
+          resources:
+            requests:
+              cpu: "100m"
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

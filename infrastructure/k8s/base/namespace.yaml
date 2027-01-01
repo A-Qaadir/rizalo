@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rizalo
+  labels:
+    app.kubernetes.io/name: rizalo
+    app.kubernetes.io/part-of: rizalo
+    # Pod Security Admission: restricted is the strictest profile.
+    # The api pod uses runAsNonRoot + drops all caps so it fits
+    # cleanly inside this profile. If you relax this, document why
+    # in a new ADR.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

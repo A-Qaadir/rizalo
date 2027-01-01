@@ -75,6 +75,24 @@ jobs:
         run: python backend/scripts/run_pip_audit.py backend
 
   # ---------------------------------------------------------------
+  # Kubernetes manifest validation. `kubectl --dry-run=client` catches
+  # YAML errors, API-version typos, and schema violations without
+  # needing a live cluster — fast, deterministic, no kind/minikube.
+  k8s-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: "v1.31.0"
+      - name: Dry-run the base kustomization
+        run: |
+          kubectl kustomize infrastructure/k8s/base \
+            | kubectl apply --dry-run=client -f -
+
+  # ---------------------------------------------------------------
   # Full backend suite against real Postgres 16 + Redis 7 services.
   # No mocks: the ADR-0004 search path and the rate-limit INCR path
   # need actual servers.
