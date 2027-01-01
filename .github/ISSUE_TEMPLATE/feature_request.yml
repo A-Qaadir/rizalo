@@ -1,0 +1,71 @@
+name: Feature request
+description: Propose a new capability or a change to an existing one.
+title: "[feature] "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a feature. Before code moves, we discuss **scope** and **phase fit**. This template is designed to get us there quickly.
+
+        If the feature is large enough to need an ADR, we'll write one together once the scope is agreed.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem you're trying to solve
+      description: |
+        What user / operator / developer problem is this feature addressing? Describe the problem, not the solution yet. The clearer the problem, the better the eventual solution.
+      placeholder: |
+        Right now operators have no way to see which tokens will expire in the next 7 days, so rotation is reactive (token expires, customer sees 401, ticket filed) instead of proactive.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: |
+        Your best current sketch. Rough is fine — we'll refine it together. Name the surface (API endpoint, CLI flag, dashboard widget) and the shape of the data.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: |
+        What else did you think about, and why did you reject it? "I didn't consider alternatives" is a valid answer; we'll help think of some.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Which phase does this belong to?
+      description: See [MILESTONES.md](https://github.com/A-Qaadir/rizalo/blob/main/MILESTONES.md). If you're not sure, pick "Not sure" — we'll figure it out.
+      options:
+        - Phase 9 (current — polish / stabilisation / v0.2)
+        - Phase 10+ (later)
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: verification
+    attributes:
+      label: How would we know it works?
+      description: |
+        CLAUDE.md §7 requires "a reproducible verification command" as part of the Definition of Done. What would yours look like for this feature?
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and discussions for the same idea.
+          required: true
+        - label: I've read the north star in the README and this feature is consistent with it (evidence before claims).
+          required: true

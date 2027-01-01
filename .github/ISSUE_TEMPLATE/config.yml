@@ -1,0 +1,18 @@
+# Blank issues force people to either use a real template or go
+# through a deliberate "none of these fit" path. That keeps the
+# backlog legible.
+blank_issues_enabled: false
+
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/A-Qaadir/rizalo/blob/main/SECURITY.md
+    about: >-
+      Please do NOT file security reports as public issues. Follow
+      the disclosure process in SECURITY.md.
+
+  - name: Question / usage help
+    url: https://github.com/A-Qaadir/rizalo/discussions
+    about: >-
+      For questions about how to use RIZALO or deploy it, please
+      start a GitHub Discussion. The issue tracker is for reproducible
+      bugs and scoped feature proposals only.
