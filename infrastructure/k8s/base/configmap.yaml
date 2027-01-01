@@ -1,0 +1,23 @@
+# Non-secret runtime configuration. Secrets go in secret.example.yaml.
+# Everything here is safe to commit; anything whose value would be
+# embarrassing in a public log belongs in the Secret, not here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rizalo-config
+  namespace: rizalo
+  labels:
+    app.kubernetes.io/name: rizalo
+    app.kubernetes.io/component: config
+data:
+  ENVIRONMENT: "production"
+  LOG_LEVEL: "INFO"
+  # uvicorn worker count. 2 is a sensible starting point for a
+  # 2-vCPU pod; scale with the resource requests in api.yaml.
+  WORKERS: "2"
+  # Serving pods MUST NOT race the migrate Job. The Job runs once
+  # and this flag is always "1" on the api Deployment.
+  SKIP_MIGRATIONS: "1"
+  AUTONOMY_CEILING: "L3"
+  ANTHROPIC_DEFAULT_MODEL: "claude-opus-4-7"
+  REPO_STORAGE_DIR: "/data/repositories"
