@@ -2,6 +2,7 @@
 
 import { Kbd } from "@/components/ui/Kbd";
 import { AutonomyBadge } from "@/components/shared/AutonomyBadge";
+import { HealthBadge } from "@/components/shared/HealthBadge";
 import { useCommandPalette } from "@/components/layout/CommandPalette";
 
 export function Topbar({
@@ -52,6 +53,9 @@ export function Topbar({
           </span>
         </button>
         <AutonomyBadge max={3} />
+        <span className="hidden lg:inline-flex items-center text-[var(--rz-fg-muted)]">
+          <HealthBadge />
+        </span>
         <span className="hidden lg:inline text-[11px] font-mono text-[var(--rz-fg-muted)]">
           a-qaadir
           <span className="text-[var(--rz-fg-subtle)]">@local</span>
