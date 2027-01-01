@@ -20,6 +20,7 @@ A decision belongs here when future readers, including other agents, will need t
 | [0010](ADR-0010-rate-limiting.md) | Per-tenant rate limiting; fail-open on backend outage | Accepted | 7e |
 | [0011](ADR-0011-observability-cardinality.md) | Observability cardinality rules | Accepted | 7f |
 | [0012](ADR-0012-production-deployment.md) | Production deployment shape | Accepted | 8a |
+| [0013](ADR-0013-oidc-adapter-design.md) | OIDC adapter design (implementation deferred on IdP choice) | Proposed | 9f |
 
 ## Writing an ADR
 
