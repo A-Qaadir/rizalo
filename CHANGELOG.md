@@ -6,21 +6,61 @@ Links at the bottom of each release jump to the merged PR or ADR where the decis
 
 ## [Unreleased]
 
-### Added
-- **Cosign keyless signing + SLSA provenance on published images** ([#33](https://github.com/A-Qaadir/rizalo/pull/33), Phase 9e). Every image the release workflow pushes to GHCR is now signed keyless (GitHub OIDC identity, by digest) and carries a SLSA build-provenance attestation — verifiable via public Sigstore infrastructure (Fulcio + Rekor), no secrets stored anywhere. Release notes now include the exact `cosign verify` command. Full runbook in [`docs/deployment/image-signing.md`](docs/deployment/image-signing.md).
-- **Frontend wired to the real backend** ([#32](https://github.com/A-Qaadir/rizalo/pull/32), Phase 9g). The Phase-3 scaffold was drawing boxes; this PR plugs it into the API. New `frontend/src/lib/config.ts` (fail-loud on unset `NEXT_PUBLIC_API_URL`) + `src/lib/api.ts` (typed client, uniform `ApiError` with the backend error envelope parsed out, AbortController-aware). New `HealthBadge` live-polls `GET /healthz` in the Topbar. New `/dashboard/repositories` page fetches `GET /repositories` with the full loading / error / empty / success / access-denied state matrix per CLAUDE.md §6 — no mocks, no fabricated data. Dev uses `X-Dev-Tenant` (backend accepts only with `ENVIRONMENT=local`); prod will use OIDC sessions once an IdP is picked.
-- **Kubernetes reference manifests** ([#30](https://github.com/A-Qaadir/rizalo/pull/30), Phase 9d). `infrastructure/k8s/base/` kustomize base mirrors the compose shape: Namespace (PSA restricted), ConfigMap, Secret template (populated copy stays out of the repo), Postgres StatefulSet, Redis Deployment, one-shot `migrate` Job, two-replica `api` Deployment with zero-downtime rollout, soft pod anti-affinity, `readOnlyRootFilesystem` + `runAsNonRoot` + all caps dropped. CI `k8s-lint` job runs `kubectl apply --dry-run=client` on every push. Scope and intentional exclusions in [`infrastructure/k8s/README.md`](infrastructure/k8s/README.md); ADR addendum in [ADR-0012](docs/architecture-decisions/ADR-0012-production-deployment.md).
+## [0.2.0] — 2027-01-02
 
-### Previously in Phase 9
-- **Token expiry** ([#26](https://github.com/A-Qaadir/rizalo/pull/26), Phase 9a). Optional `ttl_days` at mint time (1..365); `verify()` raises `ExpiredToken` for a stale token so the HTTP surface returns `401 token expired` — distinct from `invalid`/`revoked` so a client can offer "rotate" instead of a generic auth error. Pre-0010 tokens keep working (NULL `expires_at` = immortal, back-compat preserved). Partial index on `expires_at IS NOT NULL` so "which tokens expire soon" stays cheap. See the updated [ADR-0009](docs/architecture-decisions/ADR-0009-bearer-token-auth.md).
-- **Base-image SHA256 pinning** ([#27](https://github.com/A-Qaadir/rizalo/pull/27), Phase 9b). Every `FROM` in `backend/Dockerfile` and every `image:` in both compose files is now pinned to a specific `@sha256:<64 hex>` alongside the human tag. A floating tag can silently resolve to different bytes across days; a digest is an identity. Refresh is scripted and offline-safe (`scripts/pin_base_images.sh` talks to Docker Hub's registry API; no local Docker daemon). A new pin-shape lint (`backend/tests/test_image_pins.py`) fails CI if a new base-image reference lands without a digest, so this cannot silently decay. Policy and refresh cadence in [docs/deployment/image-pins.md](docs/deployment/image-pins.md); see the Phase 9b addendum to [ADR-0012](docs/architecture-decisions/ADR-0012-production-deployment.md).
+The hardening release. Eight merged PRs turn the v0.1.0 foundation into a platform an operator can deploy to production with an audit trail: the security posture is now executable, the CI is actually green (not just locally), published images are signed and attested, and the frontend talks to the real backend.
 
-### Removed from the 0.1.0 "known limitations" list
-- "Tokens don't expire automatically — revocation is the only control" is no longer true as of this release. Operators can now opt in with `ttl_days` and rotate on a schedule.
-- "Image digest pinning is a Phase 9 task" — done in #27.
+### Security
 
-### Still deferred
-- `pip-audit` in CI remains deferred until a follow-up PR can bump the deps that currently pull CVE-affected transitives (`redis==5.3.0` pins `PyJWT~=2.9.0`; `fastapi==0.120.4` pins `starlette<0.55`). Introducing pip-audit alongside a mass-ignore file would undermine the point of the audit — the correct pattern is to ship the audit WITH the dep bumps so CI goes green on the same commit. Scheduled as Phase 9c.
+- **Bearer-token expiry + rotation** ([#26](https://github.com/A-Qaadir/rizalo/pull/26), Phase 9a). Optional `ttl_days` at mint (1..365); `verify()` raises a distinct `ExpiredToken` so clients can offer "rotate" instead of a generic auth error. Revoke beats expiry. Back-compat preserved: pre-0010 tokens stay immortal. See updated [ADR-0009](docs/architecture-decisions/ADR-0009-bearer-token-auth.md).
+- **Base-image SHA256 pinning + scripted refresh** ([#27](https://github.com/A-Qaadir/rizalo/pull/27), Phase 9b). Every `FROM` / `image:` in Dockerfile + both compose files pinned to `@sha256:<64 hex>`; a pin-shape lint (`backend/tests/test_image_pins.py`) fails CI on any drop. Refresh via `scripts/pin_base_images.sh` (offline — talks to the Docker Hub registry API directly). Policy in [`docs/deployment/image-pins.md`](docs/deployment/image-pins.md).
+- **`pip-audit` in CI with zero findings** ([#29](https://github.com/A-Qaadir/rizalo/pull/29), Phase 9c). Coordinated `fastapi 0.120.4 → 0.170.9` + `redis 5.3.0 → 6.4.0` bump cleared 19 transitive CVEs (14 pyjwt + 5 starlette). New CI job fails on any unignored advisory; no mass-ignore file needed.
+- **Cosign keyless signing + SLSA build-provenance on published images** ([#33](https://github.com/A-Qaadir/rizalo/pull/33), Phase 9e). Every image the release workflow pushes to GHCR is signed with the workflow's GitHub OIDC identity (no static key material) and carries a SLSA provenance attestation — verifiable with public Sigstore infrastructure. Release notes carry the exact `cosign verify` command. Runbook: [`docs/deployment/image-signing.md`](docs/deployment/image-signing.md).
+
+### Operations
+
+- **Kubernetes reference manifests** ([#30](https://github.com/A-Qaadir/rizalo/pull/30), Phase 9d). `infrastructure/k8s/base/` kustomize base mirrors the compose shape: Namespace (PSA `restricted`), ConfigMap, Secret template (populated copy stays out of the repo), Postgres StatefulSet, Redis Deployment, one-shot `migrate` Job, two-replica `api` Deployment with zero-downtime rollout, pod anti-affinity, `readOnlyRootFilesystem` + `runAsNonRoot` + all caps dropped. New CI `k8s-lint` job runs `kubeconform` offline on every push. ADR addendum in [ADR-0012](docs/architecture-decisions/ADR-0012-production-deployment.md).
+- **CI is green for the first time.** Prior to #29 the CI workflow had been silently failing on every push since it was introduced in Phase 8c — the test suite was run locally with `ENVIRONMENT=local` but CI set `ENVIRONMENT=ci`, which made every `X-Dev-Tenant` test silently 401. Also fixed: Dockerfile `--no-index` + missing `setuptools` in slim (two-step install with `--no-build-isolation`), lint calibration (ruff `N818`/`B008`/`E501` ignored as FastAPI / test idioms), and a sandbox test that worked on Windows but failed on Linux's mode-0700 tempdirs. All five CI jobs have been green on every subsequent push.
+
+### Developer experience
+
+- **Landing-page README + real `CONTRIBUTING.md` + issue/PR templates** ([#28](https://github.com/A-Qaadir/rizalo/pull/28)). Hero shape with badges that mean something, a mermaid architecture diagram GitHub renders natively, a contribution flow that matches how Phase 7–9 PRs actually shipped, and bug / feature / security-redirect issue templates.
+- **Frontend wired to the real backend** ([#32](https://github.com/A-Qaadir/rizalo/pull/32), Phase 9g). Typed API client (`ApiError` with the backend's error envelope parsed out, AbortController-aware). Live `HealthBadge` polls `/healthz` in the Topbar. `/dashboard/repositories` page fetches `GET /repositories` with the full loading / error / empty / success / access-denied state matrix per [CLAUDE.md §6](CLAUDE.md). No mocks. No fabricated data.
+
+### Design (implementation deferred)
+
+- **ADR-0013 — OIDC adapter design** ([#31](https://github.com/A-Qaadir/rizalo/pull/31), Phase 9f). Locks the shape of OIDC sign-in before code moves: Authorization Code + PKCE against any compliant provider, provider-neutral `OidcAdapter` Protocol, three identity-to-tenant mapping modes, browser sessions via encrypted cookie alongside existing bearer tokens, explicit out-of-scope list (SAML, RP-initiated logout, RIZALO-side MFA enforcement, social sign-in). **Implementation is gated on the integration-test IdP choice** (Google Workspace / Okta / Entra ID / Authentik).
+
+### Known limitations removed from v0.1.0
+
+- ~~Tokens don't expire automatically~~ → opt-in `ttl_days` at mint ([#26](https://github.com/A-Qaadir/rizalo/pull/26)).
+- ~~Image digest pinning is a Phase 9 task~~ → done ([#27](https://github.com/A-Qaadir/rizalo/pull/27)).
+- ~~`pip-audit` is manual~~ → runs in CI on every push ([#29](https://github.com/A-Qaadir/rizalo/pull/29)).
+- ~~No k8s manifests in-tree~~ → kustomize base + offline lint ([#30](https://github.com/A-Qaadir/rizalo/pull/30)).
+- ~~Image signing (cosign) pending~~ → keyless signing + SLSA provenance on every release-workflow push ([#33](https://github.com/A-Qaadir/rizalo/pull/33)).
+- ~~Frontend scaffolded but not wired~~ → `HealthBadge` + repositories list against the real API ([#32](https://github.com/A-Qaadir/rizalo/pull/32)).
+
+### Still deferred (explicit, honest)
+
+- **OIDC / SSO implementation.** Design locked in ADR-0013; code waits on the IdP choice. Bearer tokens continue to work unchanged.
+- **Vector search.** Baseline lexical recall measured + trigger live (ADR-0008); pgvector adoption stays data-driven.
+- **Helm chart, Ingress, HPA, NetworkPolicy in-tree.** Deliberately out of `infrastructure/k8s/base/` ([explained](infrastructure/k8s/README.md)) — operator-layer concerns.
+- **`--forwarded-allow-ips '*'` operator responsibility.** Unchanged from v0.1.0 — the deployment shape assumes a reverse proxy in front of port 8000.
+
+### How it was built
+
+Eight merged PRs across Phase 9, each independently reviewed in CI, each with tests (or a documented reason why a test would be a waste):
+
+| PR | Phase | Title |
+|---|---|---|
+| [#26](https://github.com/A-Qaadir/rizalo/pull/26) | 9a | Token expiry + rotation |
+| [#27](https://github.com/A-Qaadir/rizalo/pull/27) | 9b | Base-image SHA256 pinning + refresh runbook + CI lint |
+| [#28](https://github.com/A-Qaadir/rizalo/pull/28) | — | GitHub page polish (landing README, CONTRIBUTING, templates) |
+| [#29](https://github.com/A-Qaadir/rizalo/pull/29) | 9c | Dep bump + pip-audit in CI + the 3 real CI failures |
+| [#30](https://github.com/A-Qaadir/rizalo/pull/30) | 9d | Kubernetes reference manifests + CI dry-run lint |
+| [#31](https://github.com/A-Qaadir/rizalo/pull/31) | 9f | ADR-0013 OIDC adapter design |
+| [#32](https://github.com/A-Qaadir/rizalo/pull/32) | 9g | Frontend wired to the real backend |
+| [#33](https://github.com/A-Qaadir/rizalo/pull/33) | 9e | cosign keyless signing + SLSA provenance |
 
 ## [0.1.0] — 2026-12-31
 
@@ -86,5 +126,6 @@ Nine merged PRs across Phase 7–8, each independently reviewed, each with tests
 
 Prior phases (0–6) laid the foundation: configuration, migrations, repository registration, test-run recording, investigations, repair candidates, arena evaluation, release guardian, memory retrieval. Those PRs are visible in the repo's merged history.
 
-[Unreleased]: https://github.com/A-Qaadir/rizalo/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/A-Qaadir/rizalo/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/A-Qaadir/rizalo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/A-Qaadir/rizalo/releases/tag/v0.1.0
