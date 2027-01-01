@@ -8,17 +8,16 @@ behaviour. Does NOT re-test what test_api_tokens.py already covers
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from uuid import UUID, uuid4
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.auth.tokens import (
-    ExpiredToken,
-    InvalidToken,
     MAX_TTL_DAYS,
+    ExpiredToken,
     RevokedToken,
     TokenService,
 )
@@ -53,10 +52,10 @@ def test_mint_without_ttl_has_null_expiry(tenant) -> None:
 
 
 def test_mint_with_ttl_sets_future_expiry(tenant) -> None:
-    before = datetime.now(timezone.utc)
+    before = datetime.now(UTC)
     with SessionLocal() as s:
         minted = TokenService(s).mint(tenant_id=tenant, name="svc", ttl_days=30)
-    after = datetime.now(timezone.utc)
+    after = datetime.now(UTC)
 
     assert minted.expires_at is not None
     # expires_at should be ~30 days after now; allow a 5s window for
@@ -81,7 +80,7 @@ def test_verify_rejects_expired_token(tenant) -> None:
         minted = TokenService(s).mint(tenant_id=tenant, name="svc", ttl_days=1)
         # Force it into the past.
         row = s.get(ApiToken, minted.id)
-        row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        row.expires_at = datetime.now(UTC) - timedelta(seconds=1)
         s.commit()
 
     with SessionLocal() as s:
@@ -105,7 +104,7 @@ def test_verify_null_expiry_still_works(tenant) -> None:
         minted = TokenService(s).mint(tenant_id=tenant, name="svc")
         row = s.get(ApiToken, minted.id)
         # Pretend created_at is years ago. expires_at stays NULL.
-        row.created_at = datetime.now(timezone.utc) - timedelta(days=3650)
+        row.created_at = datetime.now(UTC) - timedelta(days=3650)
         s.commit()
 
     with SessionLocal() as s:
@@ -119,8 +118,8 @@ def test_revoke_beats_expiry(tenant) -> None:
     with SessionLocal() as s:
         minted = TokenService(s).mint(tenant_id=tenant, name="svc", ttl_days=1)
         row = s.get(ApiToken, minted.id)
-        row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
-        row.revoked_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        row.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+        row.revoked_at = datetime.now(UTC) - timedelta(seconds=1)
         s.commit()
 
     with SessionLocal() as s:
@@ -137,7 +136,7 @@ def test_expired_bearer_returns_401_with_expired_message(tenant) -> None:
     with SessionLocal() as s:
         minted = TokenService(s).mint(tenant_id=tenant, name="svc", ttl_days=1)
         row = s.get(ApiToken, minted.id)
-        row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        row.expires_at = datetime.now(UTC) - timedelta(seconds=1)
         s.commit()
 
     client = TestClient(app)
@@ -166,7 +165,7 @@ def test_router_mint_returns_expires_at(tenant) -> None:
     assert body["expires_at"] is not None
     # ISO8601 \u2014 just confirm it parses and lies in the right window.
     expires = datetime.fromisoformat(body["expires_at"].replace("Z", "+00:00"))
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     assert now + timedelta(days=6) < expires < now + timedelta(days=8)
 
 

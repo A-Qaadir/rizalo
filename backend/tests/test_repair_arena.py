@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -19,7 +19,7 @@ from sqlalchemy import text
 
 from app.db import SessionLocal, engine
 from app.models.identity import Tenant
-from app.models.repair import ArenaEntry, ArenaRun, RepairCandidate
+from app.models.repair import ArenaRun, RepairCandidate
 from app.models.repository import RepoRevision, Repository
 from app.models.testing import Investigation
 from app.repair.arena import (
@@ -189,7 +189,7 @@ def _mk_candidate(session, *, tenant_id, investigation_id, diff, age_hours=0.0):
         diff=diff,
         status="proposed",
     )
-    c.created_at = datetime.now(timezone.utc) - timedelta(hours=age_hours)
+    c.created_at = datetime.now(UTC) - timedelta(hours=age_hours)
     session.add(c); session.commit(); session.refresh(c)
     return c
 

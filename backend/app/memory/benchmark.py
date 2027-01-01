@@ -26,7 +26,7 @@ queries, pgvector is premature; if it doesn't, the gap is measured.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 

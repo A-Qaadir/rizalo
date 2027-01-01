@@ -28,7 +28,7 @@ class Repository(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    revisions: Mapped[list["RepoRevision"]] = relationship(
+    revisions: Mapped[list[RepoRevision]] = relationship(
         back_populates="repository", cascade="all, delete-orphan"
     )
 

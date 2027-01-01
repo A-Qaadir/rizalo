@@ -20,7 +20,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.repository import Repository, RepoRevision
+from app.models.repository import RepoRevision, Repository
 from app.repositories.storage import RepositoryStorage
 
 logger = structlog.get_logger(__name__)

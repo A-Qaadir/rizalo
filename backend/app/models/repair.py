@@ -6,7 +6,8 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -29,7 +30,7 @@ class RepairCandidate(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    verifications: Mapped[list["VerificationRun"]] = relationship(
+    verifications: Mapped[list[VerificationRun]] = relationship(
         back_populates="repair", cascade="all, delete-orphan"
     )
 
@@ -94,7 +95,7 @@ class ArenaRun(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    entries: Mapped[list["ArenaEntry"]] = relationship(
+    entries: Mapped[list[ArenaEntry]] = relationship(
         back_populates="arena_run", cascade="all, delete-orphan"
     )
 

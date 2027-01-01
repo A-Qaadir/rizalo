@@ -20,7 +20,6 @@ from app.models.repair import (
     ArenaEntry,
     ArenaRun,
     RepairCandidate,
-    ReleaseDecision,
 )
 from app.models.repository import RepoRevision, Repository
 from app.models.testing import Investigation, TestResult, TestRun

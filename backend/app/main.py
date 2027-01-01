@@ -10,8 +10,8 @@ from app.config import get_settings
 from app.errors import install_error_handlers
 from app.logging import configure_logging, get_logger
 from app.middleware import CorrelationIdMiddleware
-from app.redis_client import redis
 from app.observability.middleware import MetricsMiddleware
+from app.redis_client import redis
 from app.routers import auth, health, memory, observability, release, repositories, runtime
 
 logger = get_logger(__name__)

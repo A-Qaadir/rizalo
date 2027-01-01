@@ -29,7 +29,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy.orm import Session
 
-from app.models.repair import ArenaEntry, ArenaRun, RepairCandidate, VerificationRun
+from app.models.repair import ArenaEntry, ArenaRun, RepairCandidate
 from app.models.repository import RepoRevision, Repository
 from app.repair.verify import IndependentVerifier, VerificationOutcome
 from app.repair.workspace import PatchError, apply_unified_diff, copy_workspace
@@ -201,8 +201,8 @@ class RepairArena:
             winner_candidate_id = best["candidate"].id
             risk: RiskReport | None = best["risk"]
             winner_notes = (
-                f"Chose this candidate because it was the only/best to reach "
-                f"verdict=fixed"
+                "Chose this candidate because it was the only/best to reach "
+                "verdict=fixed"
                 + (
                     f", at risk score {risk.score:.1f} (band={risk.band}), "
                     f"diff {len(best['candidate'].diff)} bytes."

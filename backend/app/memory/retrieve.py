@@ -16,7 +16,8 @@ from dataclasses import dataclass
 from uuid import UUID
 
 import structlog
-from sqlalchemy import and_, column, desc, func, literal, select, text as sql_text
+from sqlalchemy import and_, column, desc, func, literal, select
+from sqlalchemy import text as sql_text
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Session
 

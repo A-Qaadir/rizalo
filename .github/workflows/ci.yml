@@ -52,6 +52,29 @@ jobs:
           --baseline .security-sweep-baseline.json
 
   # ---------------------------------------------------------------
+  # Dependency CVE scan. Runs clean with the deps we ship; any new
+  # advisory that lands against a current version fails CI until a
+  # patched release exists.
+  pip-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install backend + pip-audit
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install "pip-audit==2.7.3"
+      - name: Audit dependencies
+        run: python backend/scripts/run_pip_audit.py backend
+
+  # ---------------------------------------------------------------
   # Full backend suite against real Postgres 16 + Redis 7 services.
   # No mocks: the ADR-0004 search path and the rate-limit INCR path
   # need actual servers.
@@ -80,7 +103,11 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://rizalo:rizalo@localhost:5432/rizalo
       REDIS_URL: redis://localhost:6379/0
-      ENVIRONMENT: ci
+      # The test suite drives the API through the X-Dev-Tenant header,
+      # which tenancy.py only accepts when ENVIRONMENT == "local".
+      # The "dev-header-rejected-in-non-local" test monkeypatches
+      # get_settings() so it doesn't depend on the process-level env.
+      ENVIRONMENT: local
       LOG_LEVEL: WARNING
 
     steps:

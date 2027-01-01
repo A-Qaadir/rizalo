@@ -13,7 +13,7 @@ justified)".
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -45,7 +45,7 @@ class RiskInput:
     changed_files: list[str]
     lines_added: int
     lines_removed: int
-    workspace: "Path"
+    workspace: Path
 
 
 # ----- individual signals -----
@@ -179,7 +179,7 @@ def prior_regression_signal(
     Reads only within the caller's tenant (the ORM relationship is
     tenant-scoped) and limits to the last N days. A signal with zero
     hits abstains (weight=0.2) rather than falsely declaring 'safe'."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=lookback_days)
+    cutoff = datetime.now(UTC) - timedelta(days=lookback_days)
     stmt = (
         select(MemoryEntry)
         .where(
@@ -241,7 +241,7 @@ def runtime_error_signal(
     report the repo-wide error rate, since false-crediting a
     changed file for an unrelated error would undermine the whole
     Radar's trustworthiness."""
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=lookback_hours)
+    cutoff = datetime.now(UTC) - timedelta(hours=lookback_hours)
     error_count, total_count = session.execute(
         select(
             func.count().filter(RuntimeSpan.status_code == "ERROR"),

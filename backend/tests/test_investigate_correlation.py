@@ -17,7 +17,6 @@ from app.runtime.redaction import redact_attributes, redact_events
 from app.testing.correlate import correlate, extract_trace_ids
 from app.testing.investigate import HeuristicRanker
 
-
 # ---- unit: redaction ----
 
 
@@ -183,7 +182,7 @@ def test_correlation_surfaces_error_span_as_hypothesis(tmp_path: Path, tenant_re
             outcome="failed",
             duration_seconds=0.5,
             message=f"AssertionError: checkout rejected (trace_id={trace_id})",
-            traceback=f'File "tests/test_checkout.py", line 42, in test_happy_path',
+            traceback='File "tests/test_checkout.py", line 42, in test_happy_path',
         )
         s.add(failing)
         s.commit()

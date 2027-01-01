@@ -12,12 +12,11 @@ from sqlalchemy import text
 from app.db import SessionLocal, engine
 from app.main import app
 from app.models.identity import Tenant
+from app.models.repair import ArenaEntry, ArenaRun, RepairCandidate
 from app.models.repository import RepoRevision, Repository
 from app.models.testing import Investigation, TestResult, TestRun
-from app.models.repair import ArenaEntry, ArenaRun, RepairCandidate
 from app.ratelimit import deps as ratelimit_deps
 from app.ratelimit.limiter import InMemoryLimiter
-
 
 # ---- unit: InMemoryLimiter ----
 

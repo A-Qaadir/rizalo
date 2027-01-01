@@ -60,9 +60,20 @@ RUN groupadd --system --gid 10001 rizalo \
 WORKDIR /app
 
 # Install the pre-built wheels; nothing to compile at runtime.
+#
+# Two-step install:
+#   1. Fetch setuptools from PyPI. python:3.12-slim does NOT ship
+#      with setuptools as of recent builds, so pip needs it available
+#      to consume the project's build-system.requires. This is the
+#      ONE network fetch during image build; setuptools has no
+#      project-code dependency and is small.
+#   2. Install the project from local wheels with --no-index so pip
+#      cannot go to PyPI for anything else, and --no-build-isolation
+#      so it uses the setuptools we just installed.
 COPY --from=builder /wheels /wheels
 COPY pyproject.toml ./
-RUN pip install --no-index --find-links=/wheels . \
+RUN pip install --no-cache-dir "setuptools>=68" \
+    && pip install --no-index --no-build-isolation --find-links=/wheels . \
     && rm -rf /wheels
 
 # Application source. Keep the entrypoint executable.

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from fastapi import Depends, HTTPException, Request
 
-from app.ratelimit.limiter import Decision, InMemoryLimiter, Limiter, RedisLimiter
+from app.ratelimit.limiter import Decision, InMemoryLimiter, Limiter
 from app.tenancy import Principal, get_principal
 
 # Default: in-memory. app.main (or a test) may swap this for a

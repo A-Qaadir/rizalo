@@ -12,7 +12,11 @@ from dataclasses import dataclass
 # defusedxml guards against XXE and billion-laughs. The XML we parse
 # comes from inside the sandbox, where test code is untrusted; defence
 # in depth is cheap.
-from defusedxml import ElementTree as ET  # type: ignore[import-untyped]
+from defusedxml import (
+    ElementTree as ElementTree_,  # type: ignore[import-untyped]  # noqa: N817 — kept short downstream via alias below
+)
+
+ET = ElementTree_
 
 
 @dataclass(frozen=True)

@@ -27,7 +27,7 @@ class Tenant(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    users: Mapped[list["User"]] = relationship(back_populates="tenant")
+    users: Mapped[list[User]] = relationship(back_populates="tenant")
 
 
 class User(Base):

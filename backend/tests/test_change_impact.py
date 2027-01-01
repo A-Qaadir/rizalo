@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.testing.impact import ImportGraph, build_import_graph, select_tests
+from app.testing.impact import build_import_graph, select_tests
 from app.testing.paths import is_test_path
 
 
