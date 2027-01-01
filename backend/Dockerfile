@@ -4,9 +4,15 @@
 # compiles wheels into /wheels. Stage 2 (runtime) copies those
 # wheels, installs them, and NEVER sees the compiler. Smaller image,
 # smaller surface.
+#
+# The base image is pinned by digest (not just by the floating
+# "3.12-slim" tag) so a surprise upstream rebuild can't change what
+# this Dockerfile actually builds. Refresh with:
+#   bash scripts/pin_base_images.sh
+# See docs/deployment/image-pins.md for the policy.
 
-ARG PYTHON_VERSION=3.12
-FROM python:${PYTHON_VERSION}-slim AS builder
+# python:3.12-slim — refreshed 2026-12-31
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -28,7 +34,9 @@ RUN pip install --upgrade pip \
 
 
 # -----------------------------------------------------------------------------
-FROM python:${PYTHON_VERSION}-slim AS runtime
+# Same digest as the builder: the runtime stage must not pick up a
+# newer Python patch than the stage we built the wheels against.
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

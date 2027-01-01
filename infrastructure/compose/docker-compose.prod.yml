@@ -27,7 +27,9 @@ x-logging: &default-logging
 
 services:
   db:
-    image: postgres:16-alpine
+    # postgres:16-alpine — refreshed 2026-12-31 (see
+    # docs/deployment/image-pins.md; refresh with scripts/pin_base_images.sh)
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     restart: unless-stopped
     environment:
       POSTGRES_USER: rizalo
@@ -49,7 +51,8 @@ services:
     logging: *default-logging
 
   redis:
-    image: redis:7-alpine
+    # redis:7-alpine — refreshed 2026-12-31
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     healthcheck:
