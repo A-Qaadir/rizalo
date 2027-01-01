@@ -60,9 +60,16 @@ RUN groupadd --system --gid 10001 rizalo \
 WORKDIR /app
 
 # Install the pre-built wheels; nothing to compile at runtime.
+#
+# --no-build-isolation: pip would otherwise read the project's
+# build-system.requires (setuptools>=68) and try to fetch it from
+# PyPI to set up an isolated build env — but --no-index forbids
+# network fetches by design. Skipping isolation uses the setuptools
+# already in the image (python:3.12-slim ships with it), which is
+# what we want: no compiler and no network at runtime, ever.
 COPY --from=builder /wheels /wheels
 COPY pyproject.toml ./
-RUN pip install --no-index --find-links=/wheels . \
+RUN pip install --no-index --no-build-isolation --find-links=/wheels . \
     && rm -rf /wheels
 
 # Application source. Keep the entrypoint executable.

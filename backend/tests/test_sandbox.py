@@ -14,6 +14,7 @@ Two tiers:
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -188,6 +189,15 @@ def test_workspace_is_mounted_readonly() -> None:
     with tempfile.TemporaryDirectory(prefix="rizalo-ws-") as d:
         workspace = Path(d)
         (workspace / "greeting.txt").write_text("hi from host\n")
+        # On Linux TemporaryDirectory is mode 0700 by default, and the
+        # sandbox runs as uid 65534 (nobody) which has no traverse
+        # permission on it — the mount succeeds but the cat fails with
+        # "Permission denied". Make dir + file world-readable so the
+        # test is actually exercising the read-only mount, not a
+        # permission accident. On Windows chmod is a no-op and the
+        # test works either way.
+        os.chmod(d, 0o755)
+        os.chmod(workspace / "greeting.txt", 0o644)
         r = sb.run(SandboxSpec(
             image=RUNNER_IMAGE,
             command=[
