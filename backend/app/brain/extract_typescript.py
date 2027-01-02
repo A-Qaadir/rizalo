@@ -33,11 +33,11 @@ for totally invalid input; nodes we can't name just yield nothing.
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
-from typing import Iterator
 
-from tree_sitter import Language, Node, Parser
 import tree_sitter_typescript as tsts
+from tree_sitter import Language, Node, Parser
 
 from app.brain.extract_python import ExtractedSymbol
 

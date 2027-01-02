@@ -11,7 +11,6 @@ from pathlib import Path
 
 from app.brain.extract_typescript import _module_qname, extract_typescript
 
-
 # ---- module qname ---------------------------------------------------
 
 
