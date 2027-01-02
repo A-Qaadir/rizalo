@@ -13,6 +13,7 @@ from app.middleware import CorrelationIdMiddleware
 from app.observability.middleware import MetricsMiddleware
 from app.redis_client import redis
 from app.routers import (
+    ai_settings,
     auth,
     health,
     memory,
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(observability.router)
     app.include_router(test_proposals.router)
+    app.include_router(ai_settings.router)
     return app
 
 

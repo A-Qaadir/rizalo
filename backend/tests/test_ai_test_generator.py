@@ -184,11 +184,12 @@ async def test_ai_generator_returns_proposal_on_valid_reply() -> None:
     )
     adapter = _OkAdapter(reply)
 
-    data = await AITestGenerator(adapter).generate(
+    result = await AITestGenerator(adapter).generate(
         investigation=inv, test_result=tr
     )
 
-    assert data is not None
+    assert result is not None
+    data, cost = result
     assert data.source == "ai"
     assert data.test_name == "test_login_raises_on_empty_password"
     assert "pytest.raises(ValueError)" in data.code
@@ -196,6 +197,12 @@ async def test_ai_generator_returns_proposal_on_valid_reply() -> None:
     assert str(hyp.id) in data.covers_hypothesis_ids
     # File path is derived by the same rule as heuristic (sibling _regression.py)
     assert data.file_path == "tests/test_auth_regression.py"
+    # Phase 10d budget plumbing: generator returns the CostRecord so
+    # the router can persist it against the tenant without the
+    # generator needing DB access.
+    assert cost.provider == "fake"
+    assert cost.input_tokens == 100
+    assert cost.output_tokens == 200
 
 
 @pytest.mark.asyncio
@@ -204,20 +211,20 @@ async def test_ai_generator_returns_none_on_adapter_error() -> None:
     The caller (router) decides whether to fall back to heuristic."""
     inv, tr, _ = _build_investigation_with_hypothesis()
     adapter = _FailingAdapter(AIAdapterError("network down"))
-    data = await AITestGenerator(adapter).generate(
+    result = await AITestGenerator(adapter).generate(
         investigation=inv, test_result=tr
     )
-    assert data is None
+    assert result is None
 
 
 @pytest.mark.asyncio
 async def test_ai_generator_returns_none_on_structured_parse_error() -> None:
     inv, tr, _ = _build_investigation_with_hypothesis()
     adapter = _FailingAdapter(StructuredOutputError("bad JSON"))
-    data = await AITestGenerator(adapter).generate(
+    result = await AITestGenerator(adapter).generate(
         investigation=inv, test_result=tr
     )
-    assert data is None
+    assert result is None
 
 
 @pytest.mark.asyncio
@@ -310,7 +317,12 @@ def test_router_returns_503_when_ai_not_configured(
     tenant_and_investigation, monkeypatch,
 ) -> None:
     from app.routers import test_proposals as tp_router
-    monkeypatch.setattr(tp_router, "get_ai_adapter", lambda: None)
+    # Phase 10d: get_ai_adapter_for_tenant(session, *, tenant_id). None
+    # return = tenant has no BYOK credential set → router 503.
+    monkeypatch.setattr(
+        tp_router, "get_ai_adapter_for_tenant",
+        lambda session, *, tenant_id: None,
+    )
 
     ids = tenant_and_investigation
     client = TestClient(app)
@@ -320,7 +332,10 @@ def test_router_returns_503_when_ai_not_configured(
         json={"source": "ai"},
     )
     assert r.status_code == 503
-    assert "not configured" in r.json()["error"]["message"].lower()
+    msg = r.json()["error"]["message"].lower()
+    # Message now says the tenant hasn't set a key (BYOK), not that
+    # the platform's env is missing.
+    assert "no ai provider key" in msg or "not configured" in msg
 
 
 def test_router_returns_502_when_ai_provider_fails(
@@ -330,8 +345,10 @@ def test_router_returns_502_when_ai_provider_fails(
     explicitly asked for AI."""
     from app.routers import test_proposals as tp_router
     monkeypatch.setattr(
-        tp_router, "get_ai_adapter",
-        lambda: _FailingAdapter(AIAdapterError("429 rate limit")),
+        tp_router, "get_ai_adapter_for_tenant",
+        lambda session, *, tenant_id: _FailingAdapter(
+            AIAdapterError("429 rate limit")
+        ),
     )
 
     ids = tenant_and_investigation
@@ -356,7 +373,8 @@ def test_router_ai_happy_path_persists_row(
         code="import pytest\n\n@pytest.mark.regression\ndef test_login_raises_on_empty_password():\n    pass\n",
     )
     monkeypatch.setattr(
-        tp_router, "get_ai_adapter", lambda: _OkAdapter(reply),
+        tp_router, "get_ai_adapter_for_tenant",
+        lambda session, *, tenant_id: _OkAdapter(reply),
     )
 
     ids = tenant_and_investigation
@@ -389,7 +407,10 @@ def test_router_heuristic_still_works_when_ai_configured(
         async def complete_structured(self, *a, **k):
             raise RuntimeError("must not be called")
 
-    monkeypatch.setattr(tp_router, "get_ai_adapter", lambda: _Exploder())
+    monkeypatch.setattr(
+        tp_router, "get_ai_adapter_for_tenant",
+        lambda session, *, tenant_id: _Exploder(),
+    )
 
     ids = tenant_and_investigation
     client = TestClient(app)

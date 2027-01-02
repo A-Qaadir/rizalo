@@ -5,6 +5,8 @@
     "infrastructure/k8s/base/secret.example.yaml"
   ],
   "fixture_files": [
-    "backend/tests/test_security_sweep.py"
+    "backend/tests/test_security_sweep.py",
+    "backend/tests/test_ai_byok.py",
+    "backend/tests/test_ai_vault.py"
   ]
 }

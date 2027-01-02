@@ -14,7 +14,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
-from app.ai import get_ai_adapter
+from app.ai import budget as budget_mod
+from app.ai import credentials as creds_mod
+from app.ai import get_ai_adapter_for_tenant
 from app.db import get_session
 from app.models.testing import Investigation, TestResult
 from app.models.testing_ext import TestProposal
@@ -81,27 +83,44 @@ async def create_test_proposal(
         )
 
     if payload.source == "ai":
-        adapter = get_ai_adapter()
+        # Phase 10d BYOK: resolve adapter using THIS TENANT's stored key.
+        # Three distinct error states so the UI can tell them apart:
+        #   503 — platform BYOK not available OR tenant has no key set
+        #   429 — tenant's own daily budget exhausted
+        #   502 — provider returned unusable output or errored
+        # The platform NEVER falls back to a shared operator key.
+        try:
+            adapter = get_ai_adapter_for_tenant(
+                session, tenant_id=principal.tenant_id,
+            )
+        except creds_mod.BYOKNotAvailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
         if adapter is None:
-            # Fail loud, never silently downgrade — the caller asked
-            # for AI; if we returned a heuristic under the label
-            # "heuristic" they'd have to inspect the row to notice.
             raise HTTPException(
                 status_code=503,
                 detail=(
-                    "AI provider is not configured (ANTHROPIC_API_KEY unset). "
-                    "Retry with source='heuristic' for the deterministic path, "
-                    "or configure the provider before requesting source='ai'."
+                    "No AI provider key is configured for this tenant. "
+                    "Add one under Settings → AI "
+                    "(PUT /tenants/me/ai-credentials). Retry with "
+                    "source='heuristic' to use the deterministic scaffold "
+                    "instead."
                 ),
             )
-        data = await AITestGenerator(adapter).generate(
-            investigation=inv, test_result=tr
+
+        # Budget check BEFORE any tokens are spent.
+        status_ = budget_mod.check_daily(
+            session, tenant_id=principal.tenant_id,
         )
-        if data is None:
-            # Adapter threw (network, parse failure, rate limit). The
-            # log line in AITestGenerator.generate() named the cause;
-            # surface to the caller as 502 so the client can retry or
-            # explicitly fall back to heuristic.
+        if not status_.allowed:
+            raise HTTPException(
+                status_code=429,
+                detail=status_.reason,
+                headers={"Retry-After": "3600"},
+            )
+        result = await AITestGenerator(adapter).generate(
+            investigation=inv, test_result=tr,
+        )
+        if result is None:
             raise HTTPException(
                 status_code=502,
                 detail=(
@@ -110,10 +129,19 @@ async def create_test_proposal(
                     "a deterministic scaffold instead."
                 ),
             )
+        data, cost = result
+        # Record spend AFTER we have a proposal. Failed calls do not
+        # bill — the provider's own invoice is truth for failures.
+        budget_mod.record_cost(
+            session,
+            tenant_id=principal.tenant_id,
+            feature="test_generator",
+            cost=cost,
+        )
     else:
         # Default / explicit "heuristic"
         data = HeuristicTestGenerator().generate(
-            investigation=inv, test_result=tr
+            investigation=inv, test_result=tr,
         )
 
     row = TestProposal(
