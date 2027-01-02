@@ -16,7 +16,6 @@ from app.models.testing import Hypothesis, Investigation, TestResult, TestRun
 from app.models.testing_ext import TestProposal
 from app.testing.generate import HeuristicTestGenerator, _proposed_test_path, _slugify
 
-
 # ---- unit: slug + path helpers ----
 
 
