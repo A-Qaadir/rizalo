@@ -25,7 +25,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.ai import AIAdapterError, AIResponse, CostRecord, Message, StructuredOutputError
-from app.ai.adapter import AIAdapter
 from app.db import SessionLocal, engine
 from app.main import app
 from app.models.identity import Tenant

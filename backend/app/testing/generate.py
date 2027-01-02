@@ -255,8 +255,12 @@ def _read_source_slice(
         lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
     except (OSError, ValueError):
         return ""
-    start = max(0, line - 20)
-    end = min(len(lines), line + 20)
+    # `line` is 1-based (human line numbers). Convert to 0-based index,
+    # then read ±20 around it. The displayed prefix stays 1-based so
+    # the model sees the same numbers a human would.
+    center = max(0, line - 1)
+    start = max(0, center - 20)
+    end = min(len(lines), center + 20)
     numbered = [f"{i + 1}: {lines[i]}" for i in range(start, end)]
     return "\n".join(numbered)
 

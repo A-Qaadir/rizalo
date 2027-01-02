@@ -210,10 +210,18 @@ def test_get_lists_proposals_newest_first(tenant_and_investigation) -> None:
     assert t0 >= t1
 
 
-def test_ai_source_returns_501_not_silent_downgrade(tenant_and_investigation) -> None:
-    """Fail loud on a not-yet-implemented source, never quietly
-    downgrade to heuristic — a caller must know their preference
-    didn't take effect."""
+def test_ai_source_without_adapter_returns_503_not_silent_downgrade(
+    tenant_and_investigation,
+) -> None:
+    """Fail loud when AI is requested but no provider is configured —
+    never quietly downgrade to heuristic under the 'ai' label. The
+    caller must know their preference didn't take effect.
+
+    (Updated in Phase 10b: used to be 501 'not implemented' when AI
+    simply wasn't wired; now 503 'not configured' reflects the real
+    runtime state — AI IS wired, but no ANTHROPIC_API_KEY is set in
+    the CI environment.)
+    """
     ids = tenant_and_investigation
     client = TestClient(app)
     r = client.post(
@@ -221,8 +229,8 @@ def test_ai_source_returns_501_not_silent_downgrade(tenant_and_investigation) ->
         headers=_auth(ids["tid"]),
         json={"source": "ai"},
     )
-    assert r.status_code == 501
-    assert "not yet implemented" in r.json()["error"]["message"].lower()
+    assert r.status_code == 503
+    assert "not configured" in r.json()["error"]["message"].lower()
 
 
 def test_cross_tenant_returns_404(tenant_and_investigation) -> None:
