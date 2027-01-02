@@ -234,6 +234,103 @@ export function setAIBudget(
   });
 }
 
+/* ---------- investigations ----------------------------------------- */
+
+export type FailingTest = {
+  id: string;
+  classname: string;
+  name: string;
+  file: string | null;
+  line: number | null;
+  outcome: string;
+  message: string | null;
+  duration_seconds: number;
+};
+
+export type InvestigationListItem = {
+  id: string;
+  status: string;
+  source: string;
+  created_at: string;
+  failing_test: FailingTest;
+  top_hypothesis_summary: string | null;
+};
+
+export function listInvestigationsForRepo(
+  repoId: string,
+  opts?: RequestOptions,
+): Promise<{ investigations: InvestigationListItem[] }> {
+  return request<{ investigations: InvestigationListItem[] }>(
+    `/repositories/${repoId}/investigations`,
+    opts,
+  );
+}
+
+export type Hypothesis = {
+  id: string;
+  rank: number;
+  summary: string;
+  rationale: string;
+  confidence: number;
+  evidence: Record<string, unknown>[];
+};
+
+export type InvestigationDetail = {
+  id: string;
+  status: string;
+  source: string;
+  created_at: string;
+  failing_test: FailingTest;
+  hypotheses: Hypothesis[];
+};
+
+export function getInvestigation(
+  investigationId: string,
+  opts?: RequestOptions,
+): Promise<InvestigationDetail> {
+  return request<InvestigationDetail>(
+    `/investigations/${investigationId}`,
+    opts,
+  );
+}
+
+/* ---------- test proposals (per-investigation) --------------------- */
+
+export type TestProposal = {
+  id: string;
+  investigation_id: string;
+  source: string;
+  summary: string;
+  rationale: string;
+  file_path: string;
+  test_name: string;
+  code: string;
+  covers_hypothesis_ids: string[];
+  status: string;
+  created_at: string;
+};
+
+export function listTestProposals(
+  investigationId: string,
+  opts?: RequestOptions,
+): Promise<{ proposals: TestProposal[] }> {
+  return request<{ proposals: TestProposal[] }>(
+    `/investigations/${investigationId}/test-proposals`,
+    opts,
+  );
+}
+
+export function createTestProposal(
+  investigationId: string,
+  source: "heuristic" | "ai",
+  opts?: RequestOptions,
+): Promise<TestProposal> {
+  return request<TestProposal>(
+    `/investigations/${investigationId}/test-proposals`,
+    { ...opts, method: "POST", body: { source } },
+  );
+}
+
 /* ---------- auth helpers ------------------------------------------- */
 
 /** For local dev only — the backend accepts X-Dev-Tenant when ENVIRONMENT=local. */

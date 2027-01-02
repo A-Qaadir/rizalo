@@ -17,6 +17,7 @@ from app.routers import (
     ai_settings,
     auth,
     health,
+    investigations,
     memory,
     observability,
     release,
@@ -96,6 +97,7 @@ def create_app() -> FastAPI:
     app.include_router(observability.router)
     app.include_router(test_proposals.router)
     app.include_router(ai_settings.router)
+    app.include_router(investigations.router)
     return app
 
 

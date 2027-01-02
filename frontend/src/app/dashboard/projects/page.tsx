@@ -129,29 +129,33 @@ export default function ProjectsPage() {
               {state.kind === "ok" && state.repos.length > 0 && (
                 <ul className="divide-y divide-[var(--rz-border)]">
                   {state.repos.map((r) => (
-                    <li
-                      key={r.id}
-                      className="py-3 flex items-center justify-between"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">{r.display_name}</span>
-                          <Badge tone="neutral" mono>
-                            {r.status}
-                          </Badge>
-                          <span className="text-[10px] font-mono text-[var(--rz-fg-subtle)]">
-                            {r.slug}
+                    <li key={r.id} className="py-3">
+                      <Link
+                        href={`/dashboard/projects/${r.id}`}
+                        className="flex items-center justify-between group"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium group-hover:text-[var(--rz-accent)]">
+                              {r.display_name}
+                            </span>
+                            <Badge tone="neutral" mono>
+                              {r.status}
+                            </Badge>
+                            <span className="text-[10px] font-mono text-[var(--rz-fg-subtle)]">
+                              {r.slug}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-[var(--rz-fg-subtle)] font-mono truncate">
+                            {r.url}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="text-[11px] text-[var(--rz-fg-subtle)] font-mono">
+                            {r.default_branch ?? "—"}
                           </span>
                         </div>
-                        <p className="mt-0.5 text-[11px] text-[var(--rz-fg-subtle)] font-mono truncate">
-                          {r.url}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="text-[11px] text-[var(--rz-fg-subtle)] font-mono">
-                          {r.default_branch ?? "—"}
-                        </span>
-                      </div>
+                      </Link>
                     </li>
                   ))}
                 </ul>
