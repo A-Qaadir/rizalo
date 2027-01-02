@@ -24,7 +24,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app.ai import AIAdapterError, AIResponse, CostRecord, Message, StructuredOutputError  # noqa: F401 — kept for future tests
+from app.ai import (  # noqa: F401 — kept for future tests
+    AIAdapterError,
+    AIResponse,
+    CostRecord,
+    Message,
+    StructuredOutputError,
+)
 from app.db import SessionLocal, engine
 from app.main import app
 from app.models.identity import Tenant

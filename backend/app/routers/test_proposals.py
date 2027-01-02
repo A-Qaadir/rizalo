@@ -15,7 +15,8 @@ from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.ai import get_ai_adapter
-from app.ai.cost import check_daily_budget, record as record_ai_cost
+from app.ai.cost import check_daily_budget
+from app.ai.cost import record as record_ai_cost
 from app.db import get_session
 from app.models.testing import Investigation, TestResult
 from app.models.testing_ext import TestProposal

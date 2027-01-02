@@ -11,14 +11,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.ai import CostRecord
-from app.ai.cost import check_daily_budget, record as record_cost
+from app.ai.cost import check_daily_budget
+from app.ai.cost import record as record_cost
 from app.db import SessionLocal, engine
 from app.main import app
-from app.models.ai_cost import AICostRecord
 from app.models.identity import Tenant
 from app.models.repository import RepoRevision, Repository
 from app.models.testing import Hypothesis, Investigation, TestResult, TestRun
-
 
 # ---- fixtures ----
 
