@@ -88,7 +88,7 @@ def test_set_stores_ciphertext_only(tenant, kek) -> None:
             plaintext_key=_FAKE_KEY,
             label="unit-test",
         )
-    assert summary.key_fingerprint == "sk-a…t-ok"
+    assert summary.key_fingerprint == "sk-a…s-ok"
 
     # Raw SQL — even one occurrence of plaintext is a show-stopper.
     with engine.connect() as c:
@@ -98,7 +98,7 @@ def test_set_stores_ciphertext_only(tenant, kek) -> None:
         ))
     assert len(rows) == 1
     assert _FAKE_KEY not in rows[0][0]
-    assert rows[0][1] == "sk-a…t-ok"
+    assert rows[0][1] == "sk-a…s-ok"
 
 
 def test_decrypt_for_use_returns_plaintext(tenant, kek) -> None:
@@ -297,7 +297,7 @@ def test_put_credential_returns_fingerprint_not_plaintext(tenant, kek) -> None:
     body = r.json()
     # Response must NOT contain the plaintext anywhere.
     assert _FAKE_KEY not in r.text
-    assert body["key_fingerprint"] == "sk-a…t-ok"
+    assert body["key_fingerprint"] == "sk-a…s-ok"
     assert body["label"] == "unit"
     assert "plaintext_key" not in body
 
@@ -315,7 +315,7 @@ def test_get_credentials_list_is_fingerprint_only(tenant, kek) -> None:
     assert _FAKE_KEY not in r.text
     body = r.json()
     assert len(body["credentials"]) == 1
-    assert body["credentials"][0]["key_fingerprint"] == "sk-a…t-ok"
+    assert body["credentials"][0]["key_fingerprint"] == "sk-a…s-ok"
 
 
 def test_put_credential_503_when_vault_not_configured(

@@ -184,11 +184,12 @@ async def test_ai_generator_returns_proposal_on_valid_reply() -> None:
     )
     adapter = _OkAdapter(reply)
 
-    data = await AITestGenerator(adapter).generate(
+    result = await AITestGenerator(adapter).generate(
         investigation=inv, test_result=tr
     )
 
-    assert data is not None
+    assert result is not None
+    data, cost = result
     assert data.source == "ai"
     assert data.test_name == "test_login_raises_on_empty_password"
     assert "pytest.raises(ValueError)" in data.code
@@ -196,6 +197,12 @@ async def test_ai_generator_returns_proposal_on_valid_reply() -> None:
     assert str(hyp.id) in data.covers_hypothesis_ids
     # File path is derived by the same rule as heuristic (sibling _regression.py)
     assert data.file_path == "tests/test_auth_regression.py"
+    # Phase 10d budget plumbing: generator returns the CostRecord so
+    # the router can persist it against the tenant without the
+    # generator needing DB access.
+    assert cost.provider == "fake"
+    assert cost.input_tokens == 100
+    assert cost.output_tokens == 200
 
 
 @pytest.mark.asyncio
@@ -204,20 +211,20 @@ async def test_ai_generator_returns_none_on_adapter_error() -> None:
     The caller (router) decides whether to fall back to heuristic."""
     inv, tr, _ = _build_investigation_with_hypothesis()
     adapter = _FailingAdapter(AIAdapterError("network down"))
-    data = await AITestGenerator(adapter).generate(
+    result = await AITestGenerator(adapter).generate(
         investigation=inv, test_result=tr
     )
-    assert data is None
+    assert result is None
 
 
 @pytest.mark.asyncio
 async def test_ai_generator_returns_none_on_structured_parse_error() -> None:
     inv, tr, _ = _build_investigation_with_hypothesis()
     adapter = _FailingAdapter(StructuredOutputError("bad JSON"))
-    data = await AITestGenerator(adapter).generate(
+    result = await AITestGenerator(adapter).generate(
         investigation=inv, test_result=tr
     )
-    assert data is None
+    assert result is None
 
 
 @pytest.mark.asyncio
