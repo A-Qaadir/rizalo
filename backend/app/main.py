@@ -12,7 +12,16 @@ from app.logging import configure_logging, get_logger
 from app.middleware import CorrelationIdMiddleware
 from app.observability.middleware import MetricsMiddleware
 from app.redis_client import redis
-from app.routers import auth, health, memory, observability, release, repositories, runtime
+from app.routers import (
+    auth,
+    health,
+    memory,
+    observability,
+    release,
+    repositories,
+    runtime,
+    test_proposals,
+)
 
 logger = get_logger(__name__)
 
@@ -51,6 +60,7 @@ def create_app() -> FastAPI:
     app.include_router(release.router)
     app.include_router(auth.router)
     app.include_router(observability.router)
+    app.include_router(test_proposals.router)
     return app
 
 
