@@ -3,27 +3,44 @@
 Living document. Update whenever a task transitions state. Dates are ISO (YYYY-MM-DD).
 
 **Last updated:** 2027-01-02
-**Current phase:** Phase 9 — Hardening — **COMPLETE**
-**Current milestone:** **RIZALO v0.2.0 tagged and released.** 217 tests passing against real Postgres + Redis, 0 security-sweep findings, 0 pip-audit findings, all five CI jobs green on every push, cosign-signed + SLSA-attested images at `ghcr.io/A-Qaadir/rizalo/backend:0.2.0`.
-**Next gate:** Phase 10 scoping. Two genuine next-steps on the table — (a) OIDC implementation once the IdP choice is made (ADR-0013 is design-locked), (b) the next vertical feature the platform needs.
+**Current phase:** Phase 11 — Intelligence loop — **COMPLETE**
+**Current milestone:** **RIZALO v0.3.0 tagged and released.** 323 tests passing against real Postgres + Redis, 0 security-sweep findings, 0 pip-audit findings, 0 k8s-lint findings, all six CI jobs green on every push, cosign-signed + SLSA-attested images at `ghcr.io/A-Qaadir/rizalo/backend:0.3.0`. The clone-run-investigate loop is closed end-to-end for the first time.
+**Next gate:** Phase 12 scoping. Investigator needs to start consuming Project Brain's symbol table; Security Intelligence (Semgrep, dep scanning per repo); Release Guardian UI; and the sandbox-with-deps story for repos whose tests have non-stdlib imports.
 
-## v0.2.0 at a glance
+## v0.3.0 at a glance
 
 | | |
 |---|---|
-| Phases completed | 0 → 9 |
-| Merged PRs (Phase 9) | 8 (#26 → #33) |
-| Backend tests | 217 passing, 2 skipped, real services |
+| Phases completed | 0 → 11 |
+| Merged PRs (Phase 10 + 11) | 8 (#35, #36, #38, #39, #40, #41, #42, #43) |
+| Backend tests | 323 passing, 2 skipped, real services |
 | Security sweep findings | 0 |
-| pip-audit CVE findings | 0 (down from 19 at start of Phase 9) |
+| pip-audit CVE findings | 0 |
 | ADRs | 13 (indexed in `docs/architecture-decisions/README.md`) |
 | CI jobs | lint, security-sweep, pip-audit, k8s-lint, backend-tests, docker-build — all green |
 | Release surface | `ghcr.io/A-Qaadir/rizalo/backend:<version>` on `v*` tag push, cosign-signed + SLSA-attested |
 
-See [`CHANGELOG.md`](CHANGELOG.md) for the full v0.2.0 release notes.
+See [`CHANGELOG.md`](CHANGELOG.md) for the full v0.3.0 release notes.
+
+## What the loop actually does now (v0.3.0)
+
+1. Register a public Python repo via the UI
+2. Click **Scan** (Project Brain) → see its extracted symbols, grouped by kind
+3. Paste a commit SHA, click **Run tests** → RIZALO clones it, runs pytest in the rootless Docker sandbox, parses results
+4. Every failing test auto-creates an Investigation with ranked hypotheses + evidence
+5. Click an investigation → see the failing test, hypotheses, evidence
+6. Click **Generate (heuristic | AI)** → see a scaffold regression-test proposal (AI uses your own Anthropic key, budget-capped)
+
+Every button is a real API call. No demo paths. No mocks along the happy path.
 
 ## Known limitations still outstanding (transparent list)
 
+- **Investigator doesn't consume Project Brain symbols yet.** Brain extracts them; the investigator still reads source slices directly. Connecting the two is the next obvious win (Phase 12).
+- **Sandbox has `--network=none`.** Tests must import only the repo's own code + stdlib. Repos with dependencies need a custom runner image with baked deps — a future phase.
+- **Sync test runs, not queued.** 2/min rate limit, 180s default walltime. Async queue lands when a real operator hits the limit.
+- **JS / TS test runner in the pipeline.** Pytest first; vitest/jest with its own runner image is a future phase.
+- **Release Guardian UI.** Backend guardian exists; no UI for browsing decisions. Next phase.
+- **Engineering Memory search UI.** Backend FTS + embeddings trigger exist; no UI. Next phase.
 - **OIDC / SSO implementation.** [ADR-0013](docs/architecture-decisions/ADR-0013-oidc-adapter-design.md) locks the design; implementation is gated on the integration-test IdP choice (Google Workspace / Okta / Entra ID / Authentik).
 - **Vector search.** Measured baseline + adoption trigger live ([ADR-0008](docs/architecture-decisions/ADR-0008-memory-retrieval-fts-vs-vector.md)); pgvector adoption stays data-driven.
 - **Helm chart, Ingress, HPA, NetworkPolicy in-tree.** Deliberately out of `infrastructure/k8s/base/` — operator-layer concerns ([explained](infrastructure/k8s/README.md)).
