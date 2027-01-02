@@ -371,6 +371,31 @@ export function startBrainScan(
   );
 }
 
+/* ---------- clone-run-investigate pipeline ------------------------ */
+
+export type PipelineResult = {
+  test_run_id: string;
+  status: string;
+  total: number;
+  passed: number;
+  failed: number;
+  errored: number;
+  skipped: number;
+  investigation_ids: string[];
+};
+
+export function startTestRun(
+  repoId: string,
+  commitSha: string,
+  body: { test_path?: string; walltime_seconds?: number },
+  opts?: RequestOptions,
+): Promise<PipelineResult> {
+  return request<PipelineResult>(
+    `/repositories/${repoId}/revisions/${commitSha}/test-runs`,
+    { ...opts, method: "POST", body },
+  );
+}
+
 /* ---------- auth helpers ------------------------------------------- */
 
 /** For local dev only — the backend accepts X-Dev-Tenant when ENVIRONMENT=local. */

@@ -24,6 +24,7 @@ import {
 import { useTenantHeaders } from "@/lib/useAuth";
 
 import { BrainCard } from "../_components/BrainCard";
+import { RunTestsCard } from "../_components/RunTestsCard";
 
 type Leaf<T> =
   | { kind: "loading" }
@@ -142,12 +143,18 @@ export default function ProjectDetailPage({
           </Card>
 
           {repo.kind === "ok" && repo.value && (
-            <BrainCard
-              repoId={id}
-              defaultBranch={repo.value.default_branch}
-              scan={brain}
-              onScanned={() => setBrainRev((n) => n + 1)}
-            />
+            <>
+              <BrainCard
+                repoId={id}
+                defaultBranch={repo.value.default_branch}
+                scan={brain}
+                onScanned={() => setBrainRev((n) => n + 1)}
+              />
+              <RunTestsCard
+                repoId={id}
+                defaultBranch={repo.value.default_branch}
+              />
+            </>
           )}
 
           <Card>
