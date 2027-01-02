@@ -115,7 +115,7 @@ export default function RepositoriesPage() {
               {state.kind === "ok" && state.repos.length === 0 && (
                 <EmptyState
                   title="No repositories yet"
-                  body="Register one via POST /repositories to see it here."
+                  description="Register one via POST /repositories to see it here."
                 />
               )}
 
@@ -126,7 +126,7 @@ export default function RepositoriesPage() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-medium">{r.display_name}</span>
-                          <Badge tone="subtle" mono>{r.status}</Badge>
+                          <Badge tone="neutral" mono>{r.status}</Badge>
                         </div>
                         <p className="mt-0.5 text-[11px] text-[var(--rz-fg-subtle)] font-mono truncate">
                           {r.url}
