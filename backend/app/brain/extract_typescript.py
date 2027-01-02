@@ -132,7 +132,6 @@ def _emit_import(
                 source = source[1:-1]
 
     # The import_clause holds default + named + namespace imports.
-    clause = _named_child(node, "source")  # fallback if no import clause
     # Walk named children to find each imported identifier.
     for child in node.children:
         if child.type == "import_clause":
