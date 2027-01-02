@@ -28,9 +28,8 @@ from app.ai import credentials as creds_mod
 from app.ai import vault as vault_mod
 from app.db import SessionLocal, engine
 from app.main import app
-from app.models.ai_byok import AICostRecord, TenantAICredential
+from app.models.ai_byok import TenantAICredential
 from app.models.identity import Tenant
-
 
 # ---- vault fixture: force a real Fernet KEK for the test session --
 
