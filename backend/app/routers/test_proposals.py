@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
+from app.ai import get_ai_adapter
 from app.db import get_session
 from app.models.testing import Investigation, TestResult
 from app.models.testing_ext import TestProposal
@@ -24,7 +25,7 @@ from app.schemas.test_proposal import (
     TestProposalOut,
 )
 from app.tenancy import Principal, get_principal
-from app.testing.generate import HeuristicTestGenerator
+from app.testing.generate import AITestGenerator, HeuristicTestGenerator
 
 router = APIRouter(tags=["test-proposals"])
 
@@ -60,32 +61,17 @@ def _get_investigation_or_404(
     "/investigations/{investigation_id}/test-proposals",
     response_model=TestProposalOut,
     status_code=status.HTTP_201_CREATED,
-    # Expensive-ish (will cost real AI tokens when AI backend lands);
-    # 30/min per tenant keeps the budget sane today and won't need
-    # raising when AI comes online.
+    # Expensive: AI path costs real tokens. 30/min per tenant keeps
+    # the budget sane for both heuristic and AI callers.
     dependencies=[Depends(rate_limit(limit=30, per_seconds=60))],
 )
-def create_test_proposal(
+async def create_test_proposal(
     investigation_id: UUID,
     payload: TestProposalCreateIn,
     principal: Principal = Depends(get_principal),
     session: Session = Depends(get_session),
 ) -> TestProposalOut:
     inv = _get_investigation_or_404(session, investigation_id, principal.tenant_id)
-
-    if payload.source != "heuristic":
-        # The AI backend lands in the follow-up PR (Phase 10b). Fail
-        # loud rather than silently downgrading, so a caller knows
-        # their preference didn't take effect.
-        raise HTTPException(
-            status_code=501,
-            detail=(
-                f"source={payload.source!r} is not yet implemented; only "
-                f"'heuristic' is available in this release. See ADR-0014 "
-                f"(Phase 10a) for the roadmap."
-            ),
-        )
-
     tr = session.get(TestResult, inv.test_result_id)
     if tr is None:
         # Should never happen — investigations reference a real
@@ -94,7 +80,41 @@ def create_test_proposal(
             status_code=500, detail="investigation references a missing test result"
         )
 
-    data = HeuristicTestGenerator().generate(investigation=inv, test_result=tr)
+    if payload.source == "ai":
+        adapter = get_ai_adapter()
+        if adapter is None:
+            # Fail loud, never silently downgrade — the caller asked
+            # for AI; if we returned a heuristic under the label
+            # "heuristic" they'd have to inspect the row to notice.
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "AI provider is not configured (ANTHROPIC_API_KEY unset). "
+                    "Retry with source='heuristic' for the deterministic path, "
+                    "or configure the provider before requesting source='ai'."
+                ),
+            )
+        data = await AITestGenerator(adapter).generate(
+            investigation=inv, test_result=tr
+        )
+        if data is None:
+            # Adapter threw (network, parse failure, rate limit). The
+            # log line in AITestGenerator.generate() named the cause;
+            # surface to the caller as 502 so the client can retry or
+            # explicitly fall back to heuristic.
+            raise HTTPException(
+                status_code=502,
+                detail=(
+                    "AI provider rejected or failed the request; nothing was "
+                    "fabricated. Retry, or request source='heuristic' to get "
+                    "a deterministic scaffold instead."
+                ),
+            )
+    else:
+        # Default / explicit "heuristic"
+        data = HeuristicTestGenerator().generate(
+            investigation=inv, test_result=tr
+        )
 
     row = TestProposal(
         tenant_id=principal.tenant_id,
