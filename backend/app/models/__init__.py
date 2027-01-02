@@ -16,6 +16,7 @@ every module is imported at least once before the first query.
 from app.models import (  # noqa: F401
     ai_byok,
     api_token,
+    brain,
     identity,
     repair,
     repository,
