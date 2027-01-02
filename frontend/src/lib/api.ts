@@ -331,6 +331,46 @@ export function createTestProposal(
   );
 }
 
+/* ---------- project brain ------------------------------------------ */
+
+export type BrainScan = {
+  id: string;
+  repository_id: string;
+  revision_id: string;
+  status: "running" | "ok" | "error" | "too_large" | "timeout";
+  symbol_count: number;
+  error: string | null;
+  languages: string[];
+  created_at: string;
+  finished_at: string | null;
+};
+
+export type BrainScanSummary = {
+  scan: BrainScan;
+  counts_by_kind: Record<string, number>;
+};
+
+export function getLatestBrainScan(
+  repoId: string,
+  opts?: RequestOptions,
+): Promise<BrainScanSummary | null> {
+  return request<BrainScanSummary | null>(
+    `/repositories/${repoId}/brain/scans/latest`,
+    opts,
+  );
+}
+
+export function startBrainScan(
+  repoId: string,
+  commitSha: string,
+  opts?: RequestOptions,
+): Promise<BrainScan> {
+  return request<BrainScan>(
+    `/repositories/${repoId}/revisions/${commitSha}/brain/scan`,
+    { ...opts, method: "POST" },
+  );
+}
+
 /* ---------- auth helpers ------------------------------------------- */
 
 /** For local dev only — the backend accepts X-Dev-Tenant when ENVIRONMENT=local. */

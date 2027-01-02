@@ -14,12 +14,16 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/shared/EmptyState";
 import {
   ApiError,
+  type BrainScanSummary,
   type InvestigationListItem,
   type Repository,
+  getLatestBrainScan,
   listInvestigationsForRepo,
   listRepositories,
 } from "@/lib/api";
 import { useTenantHeaders } from "@/lib/useAuth";
+
+import { BrainCard } from "../_components/BrainCard";
 
 type Leaf<T> =
   | { kind: "loading" }
@@ -37,32 +41,37 @@ export default function ProjectDetailPage({
   const [invs, setInvs] = useState<Leaf<InvestigationListItem[]>>({
     kind: "loading",
   });
+  // undefined = loading, null = no scan yet, value = latest summary
+  const [brain, setBrain] = useState<BrainScanSummary | null | undefined>(
+    undefined,
+  );
+  const [brainRev, setBrainRev] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
     async function load() {
       try {
-        // Until we have a GET /repositories/{id}, we fetch the list
-        // and pick. Cheap for small tenants; cache-friendly if we add
-        // SWR later.
-        const [all, iv] = await Promise.all([
+        const [all, iv, b] = await Promise.all([
           listRepositories({ headers, signal: controller.signal }),
           listInvestigationsForRepo(id, {
             headers,
             signal: controller.signal,
           }),
+          getLatestBrainScan(id, { headers, signal: controller.signal }),
         ]);
         if (cancelled) return;
         const one = all.find((r) => r.id === id) ?? null;
         setRepo({ kind: "ok", value: one });
         setInvs({ kind: "ok", value: iv.investigations });
+        setBrain(b);
       } catch (e) {
         if (cancelled || (e instanceof Error && e.name === "AbortError")) return;
         const msg =
           e instanceof ApiError ? e.message : e instanceof Error ? e.message : "error";
         setRepo({ kind: "error", message: msg });
         setInvs({ kind: "error", message: msg });
+        setBrain(null);
       }
     }
     load();
@@ -70,7 +79,7 @@ export default function ProjectDetailPage({
       cancelled = true;
       controller.abort();
     };
-  }, [id, headers]);
+  }, [id, headers, brainRev]);
 
   return (
     <>
@@ -131,6 +140,15 @@ export default function ProjectDetailPage({
               )}
             </CardBody>
           </Card>
+
+          {repo.kind === "ok" && repo.value && (
+            <BrainCard
+              repoId={id}
+              defaultBranch={repo.value.default_branch}
+              scan={brain}
+              onScanned={() => setBrainRev((n) => n + 1)}
+            />
+          )}
 
           <Card>
             <CardHeader>
