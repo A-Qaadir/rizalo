@@ -6,6 +6,66 @@ Links at the bottom of each release jump to the merged PR or ADR where the decis
 
 ## [Unreleased]
 
+## [0.3.0] — 2027-01-02
+
+**The intelligence release.** Phase 11 closes the golden-rule loop end-to-end for the first time. You can now register a public Python repo, paste a commit SHA, and RIZALO clones it, scans its code structure, runs its test suite in a rootless Docker sandbox, auto-creates an Investigation with ranked hypotheses for every failing test, and lets you click one button to generate a scaffold regression-test proposal. Every button is a real API call; nothing is fake; no demo code paths anywhere.
+
+### The loop is closed (the golden-rule payoff)
+
+- **Clone → run → investigate pipeline** ([#43](https://github.com/A-Qaadir/rizalo/pull/43), Phase 11e). New `POST /repositories/{id}/revisions/{sha}/test-runs` orchestrates real HTTPS clone (depth=1, walltime, size cap) → pytest in the rootless Docker sandbox (`--network=none`, `--read-only`, dropped caps) → JUnit XML parsing → auto-create Investigation with HeuristicRanker hypotheses for every failing TestResult. Sync, 2/min rate limit, idempotent per-test-result. UI: `RunTestsCard` with pass/fail stats and one-click links into each created investigation. First PR where every layer of the spec runs together on a real repo.
+
+### Repository understanding
+
+- **Project Brain for Python** ([#41](https://github.com/A-Qaadir/rizalo/pull/41), Phase 11b). Real `git clone` (HTTPS-only, depth=1, timeout, size-capped) → AST-based Python symbol extraction (functions, classes, methods, imports with relative-import resolution, docstring summaries) → per-revision storage. Idempotent scans. Migration `0013_project_brain`. Smoked against `pallets/itsdangerous` HEAD: 266 real symbols in 2.8s.
+- **Project Brain for TypeScript + TSX** ([#42](https://github.com/A-Qaadir/rizalo/pull/42), Phase 11d). Same shape via `tree-sitter-typescript`; captures function, class, method, interface, type, flattened imports (default + named + namespace + aliased). Handles `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`. JSDoc-aware. Smoked against `yargs/yargs-parser` HEAD: 116 symbols in 2.1s.
+
+### Investigation UI
+
+- **Investigations + test-proposal detail pages** ([#40](https://github.com/A-Qaadir/rizalo/pull/40), Phase 11c). `GET /repositories/{id}/investigations`, `GET /investigations/{id}`. Project detail page lists investigations; single-investigation page shows failing test + ranked hypotheses + evidence + proposals with **Generate (heuristic | AI)** buttons surfacing the 503/429/502 backend states verbatim. Local-only seeder script for dev onboarding before the real pipeline (#43) landed.
+
+### BYOK + cost accounting
+
+- **Bring-your-own Anthropic API key + per-tenant budget** ([#38](https://github.com/A-Qaadir/rizalo/pull/38), Phase 10d). Every tenant supplies their own key; the platform **never** uses a shared one. Fernet encryption at rest under `AI_CREDENTIALS_ENCRYPTION_KEY`; fingerprint-only in responses; plaintext-never-in-DB proven by a raw-SQL test. Per-tenant daily budget ($5 default, $50 hard max, silent clamp). Rolling-24h cost ledger. UI: Settings → AI page with fingerprint list, revoke, budget controls.
+
+### AI test generation
+
+- **Heuristic test-proposal generator** ([#35](https://github.com/A-Qaadir/rizalo/pull/35), Phase 10a) + **AI test-proposal generator** ([#36](https://github.com/A-Qaadir/rizalo/pull/36), Phase 10b). Deterministic heuristic refuses to fabricate assertions (scaffolds with `pytest.fail("TODO: fill in")`). AI path uses the BYOK credential; fails loud on provider outage (502, never a silent heuristic downgrade). Prompt-injection defense via nonce-tagged tags around every repo-originated block.
+
+### Dashboard + frontend
+
+- **Real dashboard, real AI settings page** ([#39](https://github.com/A-Qaadir/rizalo/pull/39), Phase 11a). De-staled the Phase-3 scaffold: three tiles (Projects / Platform / AI) all driven by live API calls. Working Register Repository modal. `/dashboard/settings/ai` for BYOK + budget. Dev-tenant seed on local boot so first-run "just works".
+
+### Known limitations removed from v0.2.0
+
+- ~~Frontend has stale "Phase 4 coming soon" copy~~ → rewritten as real data-driven tiles ([#39](https://github.com/A-Qaadir/rizalo/pull/39)).
+- ~~Project Brain (repository understanding) doesn't exist~~ → Python + TypeScript, 266/116 real symbols tested against real public repos ([#41](https://github.com/A-Qaadir/rizalo/pull/41), [#42](https://github.com/A-Qaadir/rizalo/pull/42)).
+- ~~End-to-end loop only demo'd via seed script~~ → real `POST /test-runs` clones and runs your repo, creates investigations automatically ([#43](https://github.com/A-Qaadir/rizalo/pull/43)).
+- ~~No UI for investigations / hypotheses~~ → full detail page with Generate buttons ([#40](https://github.com/A-Qaadir/rizalo/pull/40)).
+
+### Still deferred (explicit, honest)
+
+- **Sandbox with network access / pre-installed deps.** The `--network=none` sandbox means tests must import only the repo's own code + stdlib. Custom runner images with baked deps (`pip install -r requirements.txt`) are a future phase.
+- **Async / queued test runs.** Sync today; capped at 180s default walltime. Queue-backed runs land when a real operator hits the limit.
+- **JS / TS test runner in the pipeline.** Pytest first; vitest/jest lands with its own runner image.
+- **Investigator uses Project Brain symbols.** Brain extracts them; investigator doesn't read from the table yet. Next phase.
+- **OIDC / SSO, Helm chart, Ingress in-tree.** Unchanged from v0.2.0 posture.
+- **`--forwarded-allow-ips '*'` operator responsibility.** Unchanged.
+
+### How it was built
+
+Seven merged PRs across Phase 10 + 11:
+
+| PR | Phase | Title |
+|---|---|---|
+| [#35](https://github.com/A-Qaadir/rizalo/pull/35) | 10a | Heuristic test-proposal generator |
+| [#36](https://github.com/A-Qaadir/rizalo/pull/36) | 10b | AITestGenerator + router AI path |
+| [#38](https://github.com/A-Qaadir/rizalo/pull/38) | 10d | BYOK + per-tenant budget |
+| [#39](https://github.com/A-Qaadir/rizalo/pull/39) | 11a | Dashboard + AI settings talk to the real backend |
+| [#40](https://github.com/A-Qaadir/rizalo/pull/40) | 11c | Investigation + test-proposal UI |
+| [#41](https://github.com/A-Qaadir/rizalo/pull/41) | 11b | Project Brain: real git clone + Python AST |
+| [#42](https://github.com/A-Qaadir/rizalo/pull/42) | 11d | Project Brain TypeScript + TSX extractor |
+| [#43](https://github.com/A-Qaadir/rizalo/pull/43) | 11e | clone-run-investigate pipeline |
+
 ## [0.2.0] — 2027-01-02
 
 The hardening release. Eight merged PRs turn the v0.1.0 foundation into a platform an operator can deploy to production with an audit trail: the security posture is now executable, the CI is actually green (not just locally), published images are signed and attested, and the frontend talks to the real backend.
@@ -126,6 +186,7 @@ Nine merged PRs across Phase 7–8, each independently reviewed, each with tests
 
 Prior phases (0–6) laid the foundation: configuration, migrations, repository registration, test-run recording, investigations, repair candidates, arena evaluation, release guardian, memory retrieval. Those PRs are visible in the repo's merged history.
 
-[Unreleased]: https://github.com/A-Qaadir/rizalo/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/A-Qaadir/rizalo/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/A-Qaadir/rizalo/releases/tag/v0.3.0
 [0.2.0]: https://github.com/A-Qaadir/rizalo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/A-Qaadir/rizalo/releases/tag/v0.1.0
