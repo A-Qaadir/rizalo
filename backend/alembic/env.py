@@ -11,7 +11,16 @@ from app.config import get_settings
 from app.db import Base
 
 # Import all models so autogenerate sees them.
-from app.models import api_token, identity, repair, repository, runtime, testing  # noqa: F401
+from app.models import (  # noqa: F401
+    ai_byok,
+    api_token,
+    identity,
+    repair,
+    repository,
+    runtime,
+    testing,
+    testing_ext,
+)
 
 # repair now also exports ArenaRun / ArenaEntry
 

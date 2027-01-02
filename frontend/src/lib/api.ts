@@ -31,7 +31,7 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = {
+export type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
   body?: unknown;
   /** Bearer token, if you have one. For dev, pass an X-Dev-Tenant via `headers`. */
@@ -95,23 +95,53 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   throw new ApiError(response.status, message, code, correlationId);
 }
 
-/* ---------- Typed endpoints ---------------------------------------- */
+/* ---------- health ------------------------------------------------- */
 
 export type HealthResponse = {
   status: string;
-  version?: string;
+  service?: string;
 };
 
 export function health(opts?: RequestOptions): Promise<HealthResponse> {
   return request<HealthResponse>("/healthz", opts);
 }
 
+export type ReadinessResponse = {
+  status: "ready" | "not_ready";
+  checks: Record<string, string>; // e.g. { postgres: "ok", redis: "ok" }
+};
+
+/**
+ * readyz either returns 200 (ready) or 503 (not_ready) — BOTH with a
+ * populated body. Our request() throws on non-2xx, so we catch the
+ * ApiError and surface the same shape. That lets the UI render the
+ * per-service failure reasons when one of them is down.
+ */
+export async function readyz(opts?: RequestOptions): Promise<ReadinessResponse> {
+  try {
+    return await request<ReadinessResponse>("/readyz", opts);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 503) {
+      // The 503 body IS the readiness shape; re-fetch as plain JSON.
+      const res = await fetch(new URL("/readyz", config.apiUrl).toString(), {
+        signal: opts?.signal,
+        headers: opts?.headers,
+      });
+      return (await res.json()) as ReadinessResponse;
+    }
+    throw e;
+  }
+}
+
+/* ---------- repositories ------------------------------------------- */
+
 export type Repository = {
   id: string;
+  tenant_id: string;
   slug: string;
   display_name: string;
   url: string;
-  default_branch: string;
+  default_branch: string | null;
   status: string;
   created_at: string;
 };
@@ -120,7 +150,93 @@ export function listRepositories(opts?: RequestOptions): Promise<Repository[]> {
   return request<Repository[]>("/repositories", opts);
 }
 
-/** For local dev only — mirrors `ENVIRONMENT=local` backend posture. */
+export type RepositoryCreateIn = {
+  slug: string;
+  display_name: string;
+  url: string;
+};
+
+export function createRepository(
+  payload: RepositoryCreateIn,
+  opts?: RequestOptions,
+): Promise<Repository> {
+  return request<Repository>("/repositories", { ...opts, method: "POST", body: payload });
+}
+
+/* ---------- AI BYOK credentials ------------------------------------ */
+
+export type AICredential = {
+  id: string;
+  provider: string;
+  label: string;
+  key_fingerprint: string;
+  created_at: string;
+  last_used_at: string | null;
+};
+
+export function listAICredentials(
+  opts?: RequestOptions,
+): Promise<{ credentials: AICredential[] }> {
+  return request<{ credentials: AICredential[] }>(
+    "/tenants/me/ai-credentials",
+    opts,
+  );
+}
+
+export type AICredentialSetIn = {
+  provider?: "anthropic";
+  plaintext_key: string;
+  label?: string;
+};
+
+export function setAICredential(
+  payload: AICredentialSetIn,
+  opts?: RequestOptions,
+): Promise<AICredential> {
+  return request<AICredential>("/tenants/me/ai-credentials", {
+    ...opts,
+    method: "PUT",
+    body: payload,
+  });
+}
+
+export function deleteAICredential(
+  credentialId: string,
+  opts?: RequestOptions,
+): Promise<void> {
+  return request<void>(`/tenants/me/ai-credentials/${credentialId}`, {
+    ...opts,
+    method: "DELETE",
+  });
+}
+
+/* ---------- AI budget ---------------------------------------------- */
+
+export type AIBudget = {
+  daily_usd: string; // Decimals come over as strings to preserve precision
+  used_usd_24h: string;
+  max_daily_usd: string;
+  default_daily_usd: string;
+};
+
+export function getAIBudget(opts?: RequestOptions): Promise<AIBudget> {
+  return request<AIBudget>("/tenants/me/ai-budget", opts);
+}
+
+export function setAIBudget(
+  dailyUsd: number | string,
+  opts?: RequestOptions,
+): Promise<AIBudget> {
+  return request<AIBudget>("/tenants/me/ai-budget", {
+    ...opts,
+    method: "PUT",
+    body: { daily_usd: String(dailyUsd) },
+  });
+}
+
+/* ---------- auth helpers ------------------------------------------- */
+
+/** For local dev only — the backend accepts X-Dev-Tenant when ENVIRONMENT=local. */
 export function devTenantHeaders(tenantId: string): Record<string, string> {
   return { "X-Dev-Tenant": tenantId };
 }

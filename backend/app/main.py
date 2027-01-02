@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+import app.models  # noqa: F401 — eagerly register every ORM module
 from app.config import get_settings
 from app.errors import install_error_handlers
 from app.logging import configure_logging, get_logger
@@ -36,11 +37,43 @@ async def lifespan(_: FastAPI):
         environment=settings.environment,
         autonomy_ceiling=settings.autonomy_ceiling,
     )
+    # Dev-only tenant seed: when ENVIRONMENT=local, ensure the dev
+    # tenant referenced by the X-Dev-Tenant default (and its mirror in
+    # frontend/.env.local.example) exists. Production NEVER touches
+    # this — tenants are created by an operator flow (OIDC-gated in
+    # ADR-0013 land).
+    if settings.environment == "local":
+        _ensure_dev_tenant()
     try:
         yield
     finally:
         await redis.aclose()
         logger.info("api_stopped")
+
+
+def _ensure_dev_tenant() -> None:
+    """Idempotent. Creates the default dev tenant + populates its
+    AI budget if the rows don't already exist. Never raises on
+    conflict — makes a fresh local DB usable without a separate
+    'seed' script, which in turn means 'git pull && docker compose
+    up && uvicorn' is the complete first-run experience."""
+    from uuid import UUID
+
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    from app.db import SessionLocal
+    from app.models.identity import Tenant
+
+    dev_tenant_id = UUID("00000000-0000-0000-0000-000000000001")
+    with SessionLocal() as s:
+        stmt = pg_insert(Tenant).values(
+            id=dev_tenant_id,
+            slug="dev",
+            display_name="Local Dev Tenant",
+        ).on_conflict_do_nothing(index_elements=["id"])
+        s.execute(stmt)
+        s.commit()
+    logger.info("dev_tenant_seeded", tenant_id=str(dev_tenant_id))
 
 
 def create_app() -> FastAPI:
