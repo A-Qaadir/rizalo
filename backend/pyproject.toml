@@ -22,6 +22,10 @@ dependencies = [
   "httpx==0.29.0",
   "defusedxml==0.7.1",
   "prometheus-client==0.21.1",
+  # Fernet symmetric encryption for tenant-supplied AI credentials at
+  # rest (Phase 10d — BYOK). Pinned to a specific minor so a surprise
+  # cryptography release cannot change the at-rest format under us.
+  "cryptography==43.0.3",
 ]
 
 [project.optional-dependencies]

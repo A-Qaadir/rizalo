@@ -310,7 +310,12 @@ def test_router_returns_503_when_ai_not_configured(
     tenant_and_investigation, monkeypatch,
 ) -> None:
     from app.routers import test_proposals as tp_router
-    monkeypatch.setattr(tp_router, "get_ai_adapter", lambda: None)
+    # Phase 10d: get_ai_adapter_for_tenant(session, *, tenant_id). None
+    # return = tenant has no BYOK credential set → router 503.
+    monkeypatch.setattr(
+        tp_router, "get_ai_adapter_for_tenant",
+        lambda session, *, tenant_id: None,
+    )
 
     ids = tenant_and_investigation
     client = TestClient(app)
@@ -320,7 +325,10 @@ def test_router_returns_503_when_ai_not_configured(
         json={"source": "ai"},
     )
     assert r.status_code == 503
-    assert "not configured" in r.json()["error"]["message"].lower()
+    msg = r.json()["error"]["message"].lower()
+    # Message now says the tenant hasn't set a key (BYOK), not that
+    # the platform's env is missing.
+    assert "no ai provider key" in msg or "not configured" in msg
 
 
 def test_router_returns_502_when_ai_provider_fails(
@@ -330,8 +338,10 @@ def test_router_returns_502_when_ai_provider_fails(
     explicitly asked for AI."""
     from app.routers import test_proposals as tp_router
     monkeypatch.setattr(
-        tp_router, "get_ai_adapter",
-        lambda: _FailingAdapter(AIAdapterError("429 rate limit")),
+        tp_router, "get_ai_adapter_for_tenant",
+        lambda session, *, tenant_id: _FailingAdapter(
+            AIAdapterError("429 rate limit")
+        ),
     )
 
     ids = tenant_and_investigation
@@ -356,7 +366,8 @@ def test_router_ai_happy_path_persists_row(
         code="import pytest\n\n@pytest.mark.regression\ndef test_login_raises_on_empty_password():\n    pass\n",
     )
     monkeypatch.setattr(
-        tp_router, "get_ai_adapter", lambda: _OkAdapter(reply),
+        tp_router, "get_ai_adapter_for_tenant",
+        lambda session, *, tenant_id: _OkAdapter(reply),
     )
 
     ids = tenant_and_investigation
@@ -389,7 +400,10 @@ def test_router_heuristic_still_works_when_ai_configured(
         async def complete_structured(self, *a, **k):
             raise RuntimeError("must not be called")
 
-    monkeypatch.setattr(tp_router, "get_ai_adapter", lambda: _Exploder())
+    monkeypatch.setattr(
+        tp_router, "get_ai_adapter_for_tenant",
+        lambda session, *, tenant_id: _Exploder(),
+    )
 
     ids = tenant_and_investigation
     client = TestClient(app)

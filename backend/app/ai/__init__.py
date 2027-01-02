@@ -16,29 +16,31 @@ from app.ai.adapter import (
 from app.ai.anthropic_adapter import AnthropicAdapter
 
 
-def get_ai_adapter() -> AIAdapter | None:
-    """Return a configured AI adapter, or None when none is available.
+def get_ai_adapter_for_tenant(session, *, tenant_id) -> AIAdapter | None:
+    """Return an AIAdapter using THE TENANT'S own stored credential.
 
-    Returning None (rather than raising) is deliberate: many code paths
-    have a deterministic fallback (heuristic investigator, heuristic
-    test generator, …) and can degrade gracefully. Callers that REQUIRE
-    AI should check for None and surface the unavailability to the
-    user rather than pretending it worked.
-
-    Today: reads ANTHROPIC_API_KEY from settings; None if absent. Also
-    returns None when settings.anthropic_api_key is an empty string,
-    so a `.env` with `ANTHROPIC_API_KEY=` doesn't masquerade as
-    configured.
-
-    Swapping providers is a config change + an `elif` here.
+    Phase 10d (BYOK) contract:
+      - The process-level `ANTHROPIC_API_KEY` is NOT consulted. The
+        platform never talks to an AI provider using an operator's key
+        on behalf of a tenant — it would conflate billing and leak
+        usage across tenants.
+      - If the tenant has not set their own key, returns None. The
+        router then surfaces a clear 503 telling them to configure one.
+      - If BYOK is not available on this deployment (no platform KEK
+        configured), decrypt_for_use raises BYOKNotAvailable; we let
+        that propagate so the router returns 503 with the "contact
+        your operator" message.
     """
+    from app.ai.credentials import decrypt_for_use
     from app.config import get_settings
 
-    settings = get_settings()
-    key = (settings.anthropic_api_key or "").strip()
-    if not key:
+    plaintext = decrypt_for_use(session, tenant_id=tenant_id, provider="anthropic")
+    if plaintext is None:
         return None
-    return AnthropicAdapter(api_key=key, default_model=settings.anthropic_default_model)
+    return AnthropicAdapter(
+        api_key=plaintext,
+        default_model=get_settings().anthropic_default_model,
+    )
 
 
 __all__ = [
@@ -49,5 +51,5 @@ __all__ = [
     "CostRecord",
     "Message",
     "StructuredOutputError",
-    "get_ai_adapter",
+    "get_ai_adapter_for_tenant",
 ]
