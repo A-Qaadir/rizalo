@@ -49,7 +49,11 @@ def upgrade() -> None:
         sa.Column("output_tokens", sa.Integer, nullable=False),
         # Nullable — provider may not surface cost (the adapter NEVER
         # guesses from token counts, see app/ai/adapter.py).
-        sa.Column("usd_cost", sa.Numeric(precision=12, scale=6), nullable=True),
+        # (16, 6) = up to $9,999,999,999.999999 — absurdly more than any
+        # realistic spend for one call, but avoids overflow pitfalls when
+        # a test or an operator budget check sums multi-digit dollar
+        # values (Phase 10c caught this via a test that recorded $1M).
+        sa.Column("usd_cost", sa.Numeric(precision=16, scale=6), nullable=True),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),

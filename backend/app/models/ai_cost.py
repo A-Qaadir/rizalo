@@ -26,7 +26,7 @@ class AICostRecord(Base):
     input_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
     output_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
     usd_cost: Mapped[Decimal | None] = mapped_column(
-        Numeric(precision=12, scale=6), nullable=True
+        Numeric(precision=16, scale=6), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -138,7 +138,7 @@ def test_check_ignores_records_older_than_24h(tenant, monkeypatch) -> None:
     with SessionLocal() as s:
         row = record_cost(s, tenant_id=tenant, feature="t", cost=_cost(usd=5.0))
         # Backdate the row by 25h.
-        row.created_at = datetime.now(timezone.utc) - timedelta(hours=25)
+        row.created_at = datetime.now(UTC) - timedelta(hours=25)
         s.commit()
         status = check_daily_budget(s, tenant_id=tenant)
     assert status.allowed is True

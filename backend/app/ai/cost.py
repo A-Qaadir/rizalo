@@ -18,7 +18,7 @@ enforcement contract lives in the router.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -98,7 +98,7 @@ def check_daily_budget(
     """
     limit = get_settings().ai_daily_usd_budget
 
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+    cutoff = datetime.now(UTC) - timedelta(hours=24)
     total: Decimal | None = session.execute(
         select(func.coalesce(func.sum(AICostRecord.usd_cost), Decimal("0")))
         .where(AICostRecord.tenant_id == tenant_id)
