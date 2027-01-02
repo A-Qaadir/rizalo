@@ -15,6 +15,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.ai import get_ai_adapter
+from app.ai.cost import check_daily_budget, record as record_ai_cost
 from app.db import get_session
 from app.models.testing import Investigation, TestResult
 from app.models.testing_ext import TestProposal
@@ -94,10 +95,21 @@ async def create_test_proposal(
                     "or configure the provider before requesting source='ai'."
                 ),
             )
-        data = await AITestGenerator(adapter).generate(
+        # Phase 10c: per-tenant daily AI cost ceiling. Check BEFORE
+        # the call — a tenant that's over budget must not incur even
+        # one more token of spend. Returns 429 with Retry-After hint
+        # (next 24h rollover, so we don't fabricate an exact wait).
+        budget = check_daily_budget(session, tenant_id=principal.tenant_id)
+        if not budget.allowed:
+            raise HTTPException(
+                status_code=429,
+                detail=budget.reason,
+                headers={"Retry-After": "3600"},
+            )
+        result = await AITestGenerator(adapter).generate(
             investigation=inv, test_result=tr
         )
-        if data is None:
+        if result is None:
             # Adapter threw (network, parse failure, rate limit). The
             # log line in AITestGenerator.generate() named the cause;
             # surface to the caller as 502 so the client can retry or
@@ -110,6 +122,16 @@ async def create_test_proposal(
                     "a deterministic scaffold instead."
                 ),
             )
+        data, cost = result
+        # Record the spend AFTER we have a proposal to hand back.
+        # A failed call (returned None above) is not billed — the
+        # provider's own invoice is the source of truth for failures.
+        record_ai_cost(
+            session,
+            tenant_id=principal.tenant_id,
+            feature="test_generator",
+            cost=cost,
+        )
     else:
         # Default / explicit "heuristic"
         data = HeuristicTestGenerator().generate(

@@ -38,7 +38,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
-from app.ai import AIAdapter, AIAdapterError, Message, StructuredOutputError
+from app.ai import AIAdapter, AIAdapterError, CostRecord, Message, StructuredOutputError
 from app.models.testing import Hypothesis, Investigation, TestResult
 
 logger = logging.getLogger(__name__)
@@ -286,7 +286,11 @@ class AITestGenerator:
         investigation: Investigation,
         test_result: TestResult,
         workspace: Path | None = None,
-    ) -> TestProposalData | None:
+    ) -> tuple[TestProposalData, CostRecord] | None:
+        """Returns (proposal_data, cost_record) on success, None on any
+        adapter failure. Separating the cost from the data lets the
+        router persist cost accounting (Phase 10c) without the
+        generator needing a DB session."""
         top = investigation.hypotheses[0] if investigation.hypotheses else None
         failing_test = f"{test_result.classname}::{test_result.name}".strip(":")
         file_path = _proposed_test_path(test_result.file or "unknown.py")
@@ -333,7 +337,7 @@ class AITestGenerator:
         )
 
         try:
-            parsed, _ = await self._adapter.complete_structured(
+            parsed, response = await self._adapter.complete_structured(
                 [Message(role="user", content=user)],
                 _ProposalSchema,
                 system=(
@@ -362,7 +366,7 @@ class AITestGenerator:
             )
             return None
 
-        return TestProposalData(
+        data = TestProposalData(
             source="ai",
             summary=parsed.summary[:512],
             rationale=parsed.rationale,
@@ -371,3 +375,4 @@ class AITestGenerator:
             code=parsed.code,
             covers_hypothesis_ids=[str(top.id)] if top is not None else [],
         )
+        return data, response.cost

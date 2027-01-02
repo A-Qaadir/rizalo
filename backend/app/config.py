@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     anthropic_default_model: str = "claude-opus-4-7"
 
+    # Per-tenant daily AI cost ceiling, in USD. None = unlimited
+    # (back-compat default; Phase 10b shipped without a budget layer).
+    # When set and a tenant's rolling 24h cost meets or exceeds this,
+    # further AI calls return 429 until the clock rolls forward.
+    ai_daily_usd_budget: float | None = None
+
     # Autonomy ceiling (platform-wide; tenant policy narrows further)
     autonomy_ceiling: Literal["L0", "L1", "L2", "L3", "L4", "L5"] = "L3"
 
