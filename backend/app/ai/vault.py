@@ -30,6 +30,8 @@ from functools import lru_cache
 
 from cryptography.fernet import Fernet, InvalidToken
 
+from app.config import get_settings
+
 
 class VaultError(RuntimeError):
     """Base — never surfaces the plaintext or the KEK."""
@@ -91,8 +93,6 @@ def get_vault() -> Vault | None:
     a restart — which matches the operational reality of rotating a
     platform KEK.
     """
-    from app.config import get_settings
-
     kek = (get_settings().ai_credentials_encryption_key or "").strip()
     if not kek:
         return None

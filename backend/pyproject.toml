@@ -25,9 +25,9 @@ dependencies = [
   # Fernet symmetric encryption for tenant-supplied AI credentials at
   # rest (Phase 10d — BYOK). Pinned to a specific minor so a surprise
   # cryptography release cannot change the at-rest format under us.
-  # 49.0.0+ clears the 6 CVEs pip-audit flagged against 43.0.3
-  # (PYSEC-2026-35/-1284/-2141/-3553/-3554, GHSA-537c-gmf6-5ccf).
-  "cryptography==49.0.0",
+  # 50.0.0 clears the 7 CVEs that have landed across 43→50
+  # (PYSEC-2026-35/-1284/-2141/-3552/-3553/-3554, GHSA-537c-gmf6-5ccf).
+  "cryptography==50.0.0",
 ]
 
 [project.optional-dependencies]
