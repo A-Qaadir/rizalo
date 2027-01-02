@@ -40,6 +40,7 @@ from app.brain.clone import (
     cloned_workspace,
 )
 from app.brain.extract_python import extract_python
+from app.brain.extract_typescript import extract_typescript
 from app.config import get_settings
 from app.models.brain import BrainScan, CodeSymbol
 from app.models.repository import RepoRevision, Repository
@@ -69,7 +70,7 @@ def scan_revision(
         revision_id=revision.id,
         status="running",
         symbol_count=0,
-        languages=["python"],
+        languages=["python", "typescript"],
     )
     session.add(scan)
     session.commit()
@@ -85,8 +86,14 @@ def scan_revision(
             commit_sha=revision.commit_sha,
             parent_dir=parent,
         ) as ws:
-            symbols = list(extract_python(ws.path))
-            for sym in symbols:
+            # Extract Python + TypeScript in one pass. Either can
+            # yield zero rows (repo has no code in that language);
+            # we persist everything we find.
+            all_symbols = []
+            all_symbols.extend(extract_python(ws.path))
+            all_symbols.extend(extract_typescript(ws.path))
+
+            for sym in all_symbols:
                 session.add(CodeSymbol(
                     tenant_id=tenant_id,
                     scan_id=scan.id,
@@ -99,7 +106,7 @@ def scan_revision(
                     line_end=sym.line_end,
                     docstring_summary=sym.docstring_summary,
                 ))
-            scan.symbol_count = len(symbols)
+            scan.symbol_count = len(all_symbols)
             scan.status = "ok"
             scan.finished_at = datetime.now(UTC)
             session.commit()
@@ -109,7 +116,7 @@ def scan_revision(
                 extra={
                     "repository_id": str(repository.id),
                     "revision_sha": revision.commit_sha,
-                    "symbol_count": len(symbols),
+                    "symbol_count": len(all_symbols),
                 },
             )
             return scan

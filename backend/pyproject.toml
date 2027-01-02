@@ -28,6 +28,11 @@ dependencies = [
   # 50.0.0 clears the 7 CVEs that have landed across 43→50
   # (PYSEC-2026-35/-1284/-2141/-3552/-3553/-3554, GHSA-537c-gmf6-5ccf).
   "cryptography==50.0.0",
+  # tree-sitter for TypeScript symbol extraction (Phase 11d). Both
+  # pinned to exact versions because the parser is a C extension and
+  # we MUST avoid a surprise ABI change.
+  "tree-sitter==0.24.0",
+  "tree-sitter-typescript==0.23.2",
 ]
 
 [project.optional-dependencies]
