@@ -105,7 +105,7 @@ def test_syntax_error_file_is_silently_skipped(tmp_path: Path) -> None:
 def test_docstring_truncated_to_300(tmp_path: Path) -> None:
     long = "x" * 500
     (tmp_path / "mod.py").write_text(
-        f'"""' + long + '"""\n\ndef f():\n    """' + long + '"""\n    pass\n',
+        '"""' + long + '"""\n\ndef f():\n    """' + long + '"""\n    pass\n',
         encoding="utf-8",
     )
     syms = [s for s in extract_python(tmp_path) if s.kind == "function"]

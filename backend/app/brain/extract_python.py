@@ -21,9 +21,9 @@ What we do NOT capture (yet):
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Iterator
 
 
 @dataclass(frozen=True)

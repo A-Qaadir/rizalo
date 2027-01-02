@@ -8,8 +8,8 @@ real clone path is covered by test_brain_clone.py.
 from __future__ import annotations
 
 from pathlib import Path
-from uuid import UUID, uuid4
 from unittest.mock import patch
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,9 +18,8 @@ from sqlalchemy import text
 from app.brain.clone import ClonedWorkspace
 from app.db import SessionLocal, engine
 from app.main import app
-from app.models.brain import BrainScan, CodeSymbol
 from app.models.identity import Tenant
-from app.models.repository import RepoRevision, Repository
+from app.models.repository import Repository
 
 
 @pytest.fixture()
@@ -214,8 +213,9 @@ def test_scan_records_error_row_on_url_rejected(tenant_and_repo) -> None:
     client = TestClient(app)
     ids = tenant_and_repo
 
-    from app.brain.clone import URLRejected
     from contextlib import contextmanager
+
+    from app.brain.clone import URLRejected
 
     @contextmanager
     def _reject(*_a, **_k):
