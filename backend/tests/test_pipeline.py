@@ -22,7 +22,7 @@ from app.brain.clone import ClonedWorkspace, URLRejected
 from app.db import SessionLocal, engine
 from app.main import app
 from app.models.identity import Tenant
-from app.models.repository import RepoRevision, Repository
+from app.models.repository import Repository
 from app.models.testing import Investigation, TestResult, TestRun
 
 
